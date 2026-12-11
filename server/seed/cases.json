@@ -1,0 +1,2740 @@
+[
+  {
+    "caseId": "EX-27-0001",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0001",
+      "fullName": "Maria L. Gonzalez",
+      "dob": "1979-03-14",
+      "medicaidId": "RV-4471-2290",
+      "county": "Cedar"
+    },
+    "requestedCategory": "caregiver_child",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-20",
+    "documents": [
+      {
+        "documentId": "EX-27-0001-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0001/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0001-D2",
+        "fileName": "02_birth_certificate.pdf",
+        "relPath": "production/EX-27-0001/02_birth_certificate.pdf",
+        "docType": "birth_certificate"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0001-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Maria L. Gonzalez",
+        "person_dob": "1979-03-14",
+        "document_date": "2026-11-18",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "caregiver_child",
+        "medicaid_id": "RV-4471-2290",
+        "county": "Cedar"
+      },
+      "EX-27-0001-D2": {
+        "doc_type": "birth_certificate",
+        "person_name": "Elena R. Gonzalez",
+        "person_dob": "2015-04-06",
+        "document_date": "2026-11-08",
+        "signature_present": true,
+        "issuer_name": "Riverton Office of Vital Records (fictional state)",
+        "requested_exemption": "none",
+        "parent_names": "Maria L. Gonzalez; Luis A. Gonzalez"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Lab 1 warm-up (recommended): clean caregiver approval with a matching birth certificate."
+    }
+  },
+  {
+    "caseId": "EX-27-0002",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0002",
+      "fullName": "James R. Okafor",
+      "dob": "1991-07-15",
+      "medicaidId": "RV-3274-1458",
+      "county": "Juniper"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-27",
+    "documents": [
+      {
+        "documentId": "EX-27-0002-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0002/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0002-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "production/EX-27-0002/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0002-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "James R. Okafor",
+        "person_dob": "1991-07-15",
+        "document_date": "2026-11-25",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-3274-1458",
+        "county": "Juniper"
+      },
+      "EX-27-0002-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "James R. Okafor",
+        "person_dob": "1991-07-15",
+        "document_date": "2026-11-07",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Riley Shah (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "substance_use_disorder",
+        "expected_duration_months": 12
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Lab 1 warm-up (recommended): clean medically-frail approval with a current signed certification."
+    }
+  },
+  {
+    "caseId": "EX-27-0003",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0003",
+      "fullName": "Elena M. Petrova",
+      "dob": "1984-10-22",
+      "medicaidId": "RV-3411-1687",
+      "county": "Birch"
+    },
+    "requestedCategory": "veteran_total_disability",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-12-04",
+    "documents": [
+      {
+        "documentId": "EX-27-0003-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0003/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0003-D2",
+        "fileName": "02_va_benefit_letter.pdf",
+        "relPath": "production/EX-27-0003/02_va_benefit_letter.pdf",
+        "docType": "va_benefit_letter"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0003-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Elena M. Petrova",
+        "person_dob": "1984-10-22",
+        "document_date": "2026-12-02",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "veteran_total_disability",
+        "medicaid_id": "RV-3411-1687",
+        "county": "Birch"
+      },
+      "EX-27-0003-D2": {
+        "doc_type": "va_benefit_letter",
+        "person_name": "Elena M. Petrova",
+        "person_dob": "1984-10-22",
+        "document_date": "2026-11-22",
+        "signature_present": true,
+        "issuer_name": "Veterans Benefits Office (fictional)",
+        "requested_exemption": "none",
+        "combined_rating_percent": 100,
+        "individual_unemployability": false
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Lab 1 warm-up (recommended): clean veteran approval with a 100% combined rating."
+    }
+  },
+  {
+    "caseId": "EX-27-0004",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0004",
+      "fullName": "Darius J. Coleman",
+      "dob": "1977-01-03",
+      "medicaidId": "RV-3548-1916",
+      "county": "Elm"
+    },
+    "requestedCategory": "pregnancy_postpartum",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-10",
+    "documents": [
+      {
+        "documentId": "EX-27-0004-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0004/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0004-D2",
+        "fileName": "02_pregnancy_verification.png",
+        "relPath": "production/EX-27-0004/02_pregnancy_verification.png",
+        "docType": "pregnancy_verification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0004-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Darius J. Coleman",
+        "person_dob": "1977-01-03",
+        "document_date": "2026-11-08",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "pregnancy_postpartum",
+        "medicaid_id": "RV-3548-1916",
+        "county": "Elm"
+      },
+      "EX-27-0004-D2": {
+        "doc_type": "pregnancy_verification",
+        "person_name": "Darius J. Coleman",
+        "person_dob": "1977-01-03",
+        "document_date": "2026-10-29",
+        "signature_present": true,
+        "issuer_name": "Riverton Prenatal Care Center — Dr. Morgan Ellis (fictional)",
+        "requested_exemption": "none",
+        "expected_delivery_date": "2027-04-02"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean pregnancy-postpartum approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0005",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0005",
+      "fullName": "Priya K. Nair",
+      "dob": "1970-04-10",
+      "medicaidId": "RV-3685-2145",
+      "county": "Maple"
+    },
+    "requestedCategory": "tribal_member",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-17",
+    "documents": [
+      {
+        "documentId": "EX-27-0005-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0005/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0005-D2",
+        "fileName": "02_tribal_enrollment.pdf",
+        "relPath": "production/EX-27-0005/02_tribal_enrollment.pdf",
+        "docType": "tribal_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0005-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Priya K. Nair",
+        "person_dob": "1970-04-10",
+        "document_date": "2026-11-15",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-3685-2145",
+        "county": "Maple"
+      },
+      "EX-27-0005-D2": {
+        "doc_type": "tribal_enrollment",
+        "person_name": "Priya K. Nair",
+        "person_dob": "1970-04-10",
+        "document_date": "2026-11-05",
+        "signature_present": true,
+        "issuer_name": "Riverbend Band of the Northern Nation (fictional)",
+        "requested_exemption": "none",
+        "enrollment_number": "RB-RN-202605"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean tribal-member approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0006",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0006",
+      "fullName": "Thomas E. Barrett",
+      "dob": "2003-07-17",
+      "medicaidId": "RV-3822-2374",
+      "county": "Cedar"
+    },
+    "requestedCategory": "treatment_program",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-24",
+    "documents": [
+      {
+        "documentId": "EX-27-0006-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0006/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0006-D2",
+        "fileName": "02_treatment_enrollment.pdf",
+        "relPath": "production/EX-27-0006/02_treatment_enrollment.pdf",
+        "docType": "treatment_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0006-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Thomas E. Barrett",
+        "person_dob": "2003-07-17",
+        "document_date": "2026-11-22",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "treatment_program",
+        "medicaid_id": "RV-3822-2374",
+        "county": "Cedar"
+      },
+      "EX-27-0006-D2": {
+        "doc_type": "treatment_enrollment",
+        "person_name": "Thomas E. Barrett",
+        "person_dob": "2003-07-17",
+        "document_date": "2026-11-09",
+        "signature_present": true,
+        "issuer_name": "Cedar Recovery & Wellness Program (fictional)",
+        "requested_exemption": "none",
+        "program_admission_date": "2026-07-27",
+        "currently_enrolled": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean treatment-program approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0007",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0007",
+      "fullName": "Aisha N. Rahman",
+      "dob": "1996-10-24",
+      "medicaidId": "RV-3959-2603",
+      "county": "Fir"
+    },
+    "requestedCategory": "inpatient_hardship",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-12-01",
+    "documents": [
+      {
+        "documentId": "EX-27-0007-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0007/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0007-D2",
+        "fileName": "02_hospital_discharge.pdf",
+        "relPath": "production/EX-27-0007/02_hospital_discharge.pdf",
+        "docType": "hospital_discharge"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0007-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Aisha N. Rahman",
+        "person_dob": "1996-10-24",
+        "document_date": "2026-11-29",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "inpatient_hardship",
+        "medicaid_id": "RV-3959-2603",
+        "county": "Fir"
+      },
+      "EX-27-0007-D2": {
+        "doc_type": "hospital_discharge",
+        "person_name": "Aisha N. Rahman",
+        "person_dob": "1996-10-24",
+        "document_date": "2027-01-03",
+        "signature_present": true,
+        "issuer_name": "Fir County Regional Hospital (fictional)",
+        "requested_exemption": "none",
+        "admission_date": "2026-12-29",
+        "discharge_date": "2027-01-03",
+        "inpatient_stay": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean inpatient-hardship approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0008",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0008",
+      "fullName": "Miguel A. Santos",
+      "dob": "1989-01-05",
+      "medicaidId": "RV-4096-2832",
+      "county": "Alder"
+    },
+    "requestedCategory": "treatment_program",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-08",
+    "documents": [
+      {
+        "documentId": "EX-27-0008-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0008/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0008-D2",
+        "fileName": "02_treatment_enrollment.pdf",
+        "relPath": "production/EX-27-0008/02_treatment_enrollment.pdf",
+        "docType": "treatment_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0008-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Miguel A. Santos",
+        "person_dob": "1989-01-05",
+        "document_date": "2026-12-06",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "treatment_program",
+        "medicaid_id": "RV-4096-2832",
+        "county": "Alder"
+      },
+      "EX-27-0008-D2": {
+        "doc_type": "treatment_enrollment",
+        "person_name": "Miguel A. Santos",
+        "person_dob": "1989-01-05",
+        "document_date": "2026-11-23",
+        "signature_present": true,
+        "issuer_name": "Alder Recovery & Wellness Program (fictional)",
+        "requested_exemption": "none",
+        "program_admission_date": "2026-08-10",
+        "currently_enrolled": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean treatment-program approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0009",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0009",
+      "fullName": "Nora B. Higgins",
+      "dob": "1982-04-12",
+      "medicaidId": "RV-4233-3061",
+      "county": "Dogwood"
+    },
+    "requestedCategory": "caregiver_child",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-14",
+    "documents": [
+      {
+        "documentId": "EX-27-0009-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0009/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0009-D2",
+        "fileName": "02_birth_certificate.pdf",
+        "relPath": "production/EX-27-0009/02_birth_certificate.pdf",
+        "docType": "birth_certificate"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0009-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Nora B. Higgins",
+        "person_dob": "1982-04-12",
+        "document_date": "2026-11-12",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "caregiver_child",
+        "medicaid_id": "RV-4233-3061",
+        "county": "Dogwood"
+      },
+      "EX-27-0009-D2": {
+        "doc_type": "birth_certificate",
+        "person_name": "Bennett L. Foster",
+        "person_dob": "2017-04-21",
+        "document_date": "2026-11-02",
+        "signature_present": true,
+        "issuer_name": "Riverton Office of Vital Records (fictional state)",
+        "requested_exemption": "none",
+        "parent_names": "Nora B. Higgins; Luis A. Gonzalez"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean caregiver-child approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0010",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0010",
+      "fullName": "Daniel K. Foster",
+      "dob": "1975-07-19",
+      "medicaidId": "RV-4370-3290",
+      "county": "Juniper"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-21",
+    "documents": [
+      {
+        "documentId": "EX-27-0010-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0010/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0010-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "production/EX-27-0010/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0010-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Daniel K. Foster",
+        "person_dob": "1975-07-19",
+        "document_date": "2026-11-19",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-4370-3290",
+        "county": "Juniper"
+      },
+      "EX-27-0010-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Daniel K. Foster",
+        "person_dob": "1975-07-19",
+        "document_date": "2026-11-01",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Casey Lin (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "serious_complex_condition",
+        "expected_duration_months": 12
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean medically-frail approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0011",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0011",
+      "fullName": "Leah S. Abram",
+      "dob": "1968-10-26",
+      "medicaidId": "RV-4507-3519",
+      "county": "Birch"
+    },
+    "requestedCategory": "veteran_total_disability",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-28",
+    "documents": [
+      {
+        "documentId": "EX-27-0011-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0011/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0011-D2",
+        "fileName": "02_va_benefit_letter.pdf",
+        "relPath": "production/EX-27-0011/02_va_benefit_letter.pdf",
+        "docType": "va_benefit_letter"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0011-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Leah S. Abram",
+        "person_dob": "1968-10-26",
+        "document_date": "2026-11-26",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "veteran_total_disability",
+        "medicaid_id": "RV-4507-3519",
+        "county": "Birch"
+      },
+      "EX-27-0011-D2": {
+        "doc_type": "va_benefit_letter",
+        "person_name": "Leah S. Abram",
+        "person_dob": "1968-10-26",
+        "document_date": "2026-11-16",
+        "signature_present": true,
+        "issuer_name": "Veterans Benefits Office (fictional)",
+        "requested_exemption": "none",
+        "combined_rating_percent": 100,
+        "individual_unemployability": false
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean veteran-total-disability approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0012",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0012",
+      "fullName": "Owen P. Murphy",
+      "dob": "2001-01-07",
+      "medicaidId": "RV-4644-3748",
+      "county": "Elm"
+    },
+    "requestedCategory": "tribal_member",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-05",
+    "documents": [
+      {
+        "documentId": "EX-27-0012-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0012/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0012-D2",
+        "fileName": "02_tribal_enrollment.png",
+        "relPath": "production/EX-27-0012/02_tribal_enrollment.png",
+        "docType": "tribal_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0012-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Owen P. Murphy",
+        "person_dob": "2001-01-07",
+        "document_date": "2026-12-03",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-4644-3748",
+        "county": "Elm"
+      },
+      "EX-27-0012-D2": {
+        "doc_type": "tribal_enrollment",
+        "person_name": "Owen P. Murphy",
+        "person_dob": "2001-01-07",
+        "document_date": "2026-11-23",
+        "signature_present": true,
+        "issuer_name": "Riverbend Band of the Northern Nation (fictional)",
+        "requested_exemption": "none",
+        "enrollment_number": "RB-RN-202612"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean tribal-member approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0013",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0013",
+      "fullName": "Renee C. Dupont",
+      "dob": "1994-04-14",
+      "medicaidId": "RV-4781-3977",
+      "county": "Maple"
+    },
+    "requestedCategory": "pregnancy_postpartum",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-11",
+    "documents": [
+      {
+        "documentId": "EX-27-0013-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0013/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0013-D2",
+        "fileName": "02_pregnancy_verification.pdf",
+        "relPath": "production/EX-27-0013/02_pregnancy_verification.pdf",
+        "docType": "pregnancy_verification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0013-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Renee C. Dupont",
+        "person_dob": "1994-04-14",
+        "document_date": "2026-11-09",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "pregnancy_postpartum",
+        "medicaid_id": "RV-4781-3977",
+        "county": "Maple"
+      },
+      "EX-27-0013-D2": {
+        "doc_type": "pregnancy_verification",
+        "person_name": "Renee C. Dupont",
+        "person_dob": "1994-04-14",
+        "document_date": "2026-10-30",
+        "signature_present": true,
+        "issuer_name": "Riverton Prenatal Care Center — Dr. Casey Lin (fictional)",
+        "requested_exemption": "none",
+        "expected_delivery_date": "2027-03-02"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean pregnancy-postpartum approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0014",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0014",
+      "fullName": "Malik T. Johnson",
+      "dob": "1987-07-21",
+      "medicaidId": "RV-4918-4206",
+      "county": "Cedar"
+    },
+    "requestedCategory": "inpatient_hardship",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-18",
+    "documents": [
+      {
+        "documentId": "EX-27-0014-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0014/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0014-D2",
+        "fileName": "02_hospital_discharge.pdf",
+        "relPath": "production/EX-27-0014/02_hospital_discharge.pdf",
+        "docType": "hospital_discharge"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0014-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Malik T. Johnson",
+        "person_dob": "1987-07-21",
+        "document_date": "2026-11-16",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "inpatient_hardship",
+        "medicaid_id": "RV-4918-4206",
+        "county": "Cedar"
+      },
+      "EX-27-0014-D2": {
+        "doc_type": "hospital_discharge",
+        "person_name": "Malik T. Johnson",
+        "person_dob": "1987-07-21",
+        "document_date": "2027-02-03",
+        "signature_present": true,
+        "issuer_name": "Cedar County Regional Hospital (fictional)",
+        "requested_exemption": "none",
+        "admission_date": "2027-01-29",
+        "discharge_date": "2027-02-03",
+        "inpatient_stay": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean inpatient-hardship approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0015",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0015",
+      "fullName": "Sofia R. Vega",
+      "dob": "1980-10-02",
+      "medicaidId": "RV-5055-4435",
+      "county": "Fir"
+    },
+    "requestedCategory": "inpatient_hardship",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-25",
+    "documents": [
+      {
+        "documentId": "EX-27-0015-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0015/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0015-D2",
+        "fileName": "02_hospital_discharge.pdf",
+        "relPath": "production/EX-27-0015/02_hospital_discharge.pdf",
+        "docType": "hospital_discharge"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0015-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Sofia R. Vega",
+        "person_dob": "1980-10-02",
+        "document_date": "2026-11-23",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "inpatient_hardship",
+        "medicaid_id": "RV-5055-4435",
+        "county": "Fir"
+      },
+      "EX-27-0015-D2": {
+        "doc_type": "hospital_discharge",
+        "person_name": "Sofia R. Vega",
+        "person_dob": "1980-10-02",
+        "document_date": "2027-01-03",
+        "signature_present": true,
+        "issuer_name": "Fir County Regional Hospital (fictional)",
+        "requested_exemption": "none",
+        "admission_date": "2026-12-29",
+        "discharge_date": "2027-01-03",
+        "inpatient_stay": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean inpatient-hardship approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0016",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0016",
+      "fullName": "Henry W. Lind",
+      "dob": "1973-01-09",
+      "medicaidId": "RV-5192-4664",
+      "county": "Alder"
+    },
+    "requestedCategory": "treatment_program",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-02",
+    "documents": [
+      {
+        "documentId": "EX-27-0016-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0016/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0016-D2",
+        "fileName": "02_treatment_enrollment.pdf",
+        "relPath": "production/EX-27-0016/02_treatment_enrollment.pdf",
+        "docType": "treatment_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0016-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Henry W. Lind",
+        "person_dob": "1973-01-09",
+        "document_date": "2026-11-30",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "treatment_program",
+        "medicaid_id": "RV-5192-4664",
+        "county": "Alder"
+      },
+      "EX-27-0016-D2": {
+        "doc_type": "treatment_enrollment",
+        "person_name": "Henry W. Lind",
+        "person_dob": "1973-01-09",
+        "document_date": "2026-11-17",
+        "signature_present": true,
+        "issuer_name": "Alder Recovery & Wellness Program (fictional)",
+        "requested_exemption": "none",
+        "program_admission_date": "2026-08-04",
+        "currently_enrolled": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean treatment-program approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0017",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0017",
+      "fullName": "June A. Nakamura",
+      "dob": "1966-04-16",
+      "medicaidId": "RV-5329-4893",
+      "county": "Dogwood"
+    },
+    "requestedCategory": "caregiver_child",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-12-09",
+    "documents": [
+      {
+        "documentId": "EX-27-0017-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0017/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0017-D2",
+        "fileName": "02_birth_certificate.pdf",
+        "relPath": "production/EX-27-0017/02_birth_certificate.pdf",
+        "docType": "birth_certificate"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0017-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "June A. Nakamura",
+        "person_dob": "1966-04-16",
+        "document_date": "2026-12-07",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "caregiver_child",
+        "medicaid_id": "RV-5329-4893",
+        "county": "Dogwood"
+      },
+      "EX-27-0017-D2": {
+        "doc_type": "birth_certificate",
+        "person_name": "Max F. Hassan",
+        "person_dob": "2019-04-11",
+        "document_date": "2026-11-27",
+        "signature_present": true,
+        "issuer_name": "Riverton Office of Vital Records (fictional state)",
+        "requested_exemption": "none",
+        "parent_names": "June A. Nakamura; Luis A. Gonzalez"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean caregiver-child approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0018",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0018",
+      "fullName": "Peter D. Nowak",
+      "dob": "1999-07-23",
+      "medicaidId": "RV-5466-5122",
+      "county": "Juniper"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-15",
+    "documents": [
+      {
+        "documentId": "EX-27-0018-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0018/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0018-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "production/EX-27-0018/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0018-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Peter D. Nowak",
+        "person_dob": "1999-07-23",
+        "document_date": "2026-11-13",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-5466-5122",
+        "county": "Juniper"
+      },
+      "EX-27-0018-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Peter D. Nowak",
+        "person_dob": "1999-07-23",
+        "document_date": "2026-10-26",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Jordan Bennett (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "disabling_mental_disorder",
+        "expected_duration_months": 12
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean medically-frail approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0019",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0019",
+      "fullName": "Alma G. Ruiz",
+      "dob": "1992-10-04",
+      "medicaidId": "RV-5603-5351",
+      "county": "Birch"
+    },
+    "requestedCategory": "veteran_total_disability",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-22",
+    "documents": [
+      {
+        "documentId": "EX-27-0019-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0019/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0019-D2",
+        "fileName": "02_va_benefit_letter.pdf",
+        "relPath": "production/EX-27-0019/02_va_benefit_letter.pdf",
+        "docType": "va_benefit_letter"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0019-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Alma G. Ruiz",
+        "person_dob": "1992-10-04",
+        "document_date": "2026-11-20",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "veteran_total_disability",
+        "medicaid_id": "RV-5603-5351",
+        "county": "Birch"
+      },
+      "EX-27-0019-D2": {
+        "doc_type": "va_benefit_letter",
+        "person_name": "Alma G. Ruiz",
+        "person_dob": "1992-10-04",
+        "document_date": "2026-11-10",
+        "signature_present": true,
+        "issuer_name": "Veterans Benefits Office (fictional)",
+        "requested_exemption": "none",
+        "combined_rating_percent": 100,
+        "individual_unemployability": false
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean veteran-total-disability approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0020",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0020",
+      "fullName": "Victor H. Chen",
+      "dob": "1985-01-11",
+      "medicaidId": "RV-5740-5580",
+      "county": "Elm"
+    },
+    "requestedCategory": "tribal_member",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-29",
+    "documents": [
+      {
+        "documentId": "EX-27-0020-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0020/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0020-D2",
+        "fileName": "02_tribal_enrollment.png",
+        "relPath": "production/EX-27-0020/02_tribal_enrollment.png",
+        "docType": "tribal_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0020-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Victor H. Chen",
+        "person_dob": "1985-01-11",
+        "document_date": "2026-11-27",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-5740-5580",
+        "county": "Elm"
+      },
+      "EX-27-0020-D2": {
+        "doc_type": "tribal_enrollment",
+        "person_name": "Victor H. Chen",
+        "person_dob": "1985-01-11",
+        "document_date": "2026-11-17",
+        "signature_present": true,
+        "issuer_name": "Riverbend Band of the Northern Nation (fictional)",
+        "requested_exemption": "none",
+        "enrollment_number": "RB-RN-202620"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean tribal-member approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0021",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0021",
+      "fullName": "Nadia F. Hassan",
+      "dob": "1978-04-18",
+      "medicaidId": "RV-5877-5809",
+      "county": "Maple"
+    },
+    "requestedCategory": "pregnancy_postpartum",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-12-06",
+    "documents": [
+      {
+        "documentId": "EX-27-0021-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0021/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0021-D2",
+        "fileName": "02_pregnancy_verification.pdf",
+        "relPath": "production/EX-27-0021/02_pregnancy_verification.pdf",
+        "docType": "pregnancy_verification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0021-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Nadia F. Hassan",
+        "person_dob": "1978-04-18",
+        "document_date": "2026-12-04",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "pregnancy_postpartum",
+        "medicaid_id": "RV-5877-5809",
+        "county": "Maple"
+      },
+      "EX-27-0021-D2": {
+        "doc_type": "pregnancy_verification",
+        "person_name": "Nadia F. Hassan",
+        "person_dob": "1978-04-18",
+        "document_date": "2026-11-24",
+        "signature_present": true,
+        "issuer_name": "Riverton Prenatal Care Center — Dr. Jordan Bennett (fictional)",
+        "requested_exemption": "none",
+        "expected_delivery_date": "2027-03-02"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean pregnancy-postpartum approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0022",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0022",
+      "fullName": "Calvin J. Brooks",
+      "dob": "1971-07-25",
+      "medicaidId": "RV-6014-6038",
+      "county": "Cedar"
+    },
+    "requestedCategory": "veteran_total_disability",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-12",
+    "documents": [
+      {
+        "documentId": "EX-27-0022-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0022/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0022-D2",
+        "fileName": "02_va_benefit_letter.pdf",
+        "relPath": "production/EX-27-0022/02_va_benefit_letter.pdf",
+        "docType": "va_benefit_letter"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0022-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Calvin J. Brooks",
+        "person_dob": "1971-07-25",
+        "document_date": "2026-11-10",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "veteran_total_disability",
+        "medicaid_id": "RV-6014-6038",
+        "county": "Cedar"
+      },
+      "EX-27-0022-D2": {
+        "doc_type": "va_benefit_letter",
+        "person_name": "Calvin J. Brooks",
+        "person_dob": "1971-07-25",
+        "document_date": "2026-10-31",
+        "signature_present": true,
+        "issuer_name": "Veterans Benefits Office (fictional)",
+        "requested_exemption": "none",
+        "combined_rating_percent": 100,
+        "individual_unemployability": false
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean veteran-total-disability approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0023",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0023",
+      "fullName": "Iris M. Dalton",
+      "dob": "2004-10-06",
+      "medicaidId": "RV-6151-6267",
+      "county": "Fir"
+    },
+    "requestedCategory": "inpatient_hardship",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-19",
+    "documents": [
+      {
+        "documentId": "EX-27-0023-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0023/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0023-D2",
+        "fileName": "02_hospital_discharge.pdf",
+        "relPath": "production/EX-27-0023/02_hospital_discharge.pdf",
+        "docType": "hospital_discharge"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0023-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Iris M. Dalton",
+        "person_dob": "2004-10-06",
+        "document_date": "2026-11-17",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "inpatient_hardship",
+        "medicaid_id": "RV-6151-6267",
+        "county": "Fir"
+      },
+      "EX-27-0023-D2": {
+        "doc_type": "hospital_discharge",
+        "person_name": "Iris M. Dalton",
+        "person_dob": "2004-10-06",
+        "document_date": "2027-01-03",
+        "signature_present": true,
+        "issuer_name": "Fir County Regional Hospital (fictional)",
+        "requested_exemption": "none",
+        "admission_date": "2026-12-29",
+        "discharge_date": "2027-01-03",
+        "inpatient_stay": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": null,
+      "teachingNote": "Clean inpatient-hardship approval."
+    }
+  },
+  {
+    "caseId": "EX-27-0024",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0024",
+      "fullName": "Andre L. Baptiste",
+      "dob": "1997-01-13",
+      "medicaidId": "RV-6288-6496",
+      "county": "Alder"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-26",
+    "documents": [
+      {
+        "documentId": "EX-27-0024-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0024/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0024-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "production/EX-27-0024/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0024-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Andre L. Baptiste",
+        "person_dob": "1997-01-13",
+        "document_date": "2026-11-24",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-6288-6496",
+        "county": "Alder"
+      },
+      "EX-27-0024-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Andre L. Baptiste",
+        "person_dob": "1997-01-13",
+        "document_date": "2026-08-06",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Taylor Okafor (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "adl_impairment",
+        "expected_duration_months": 6
+      }
+    },
+    "expected": {
+      "outcome": "request_info",
+      "plantedIssue": "expired_physician_cert",
+      "teachingNote": "Certification is more than 90 days before submission; request a current one."
+    }
+  },
+  {
+    "caseId": "EX-27-0025",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0025",
+      "fullName": "Morgan E. Reed",
+      "dob": "1990-04-20",
+      "medicaidId": "RV-6425-6725",
+      "county": "Dogwood"
+    },
+    "requestedCategory": "caregiver_child",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-12-03",
+    "documents": [
+      {
+        "documentId": "EX-27-0025-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0025/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0025-D2",
+        "fileName": "02_birth_certificate.pdf",
+        "relPath": "production/EX-27-0025/02_birth_certificate.pdf",
+        "docType": "birth_certificate"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0025-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Morgan E. Reed",
+        "person_dob": "1990-04-20",
+        "document_date": "2026-12-01",
+        "signature_present": false,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "caregiver_child",
+        "medicaid_id": "RV-6425-6725",
+        "county": "Dogwood"
+      },
+      "EX-27-0025-D2": {
+        "doc_type": "birth_certificate",
+        "person_name": "Theo J. Okafor",
+        "person_dob": "2015-04-01",
+        "document_date": "2026-11-21",
+        "signature_present": true,
+        "issuer_name": "Riverton Office of Vital Records (fictional state)",
+        "requested_exemption": "none",
+        "parent_names": "Morgan E. Reed; Luis A. Gonzalez"
+      }
+    },
+    "expected": {
+      "outcome": "request_info",
+      "plantedIssue": "unsigned_request_form",
+      "teachingNote": "The evidence qualifies, but the applicant request form is unsigned."
+    }
+  },
+  {
+    "caseId": "EX-27-0026",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0026",
+      "fullName": "Tessa W. Kim",
+      "dob": "1983-07-01",
+      "medicaidId": "RV-6562-6954",
+      "county": "Juniper"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-10",
+    "documents": [
+      {
+        "documentId": "EX-27-0026-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0026/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0026-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "production/EX-27-0026/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0026-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Tessa W. Kim",
+        "person_dob": "1983-07-01",
+        "document_date": "2026-12-08",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-6562-6954",
+        "county": "Juniper"
+      },
+      "EX-27-0026-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Tessa W. Kim",
+        "person_dob": "1983-07-01",
+        "document_date": "2026-11-20",
+        "signature_present": false,
+        "issuer_name": "Riverton Community Clinic — Dr. Morgan Ellis (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "blind_or_disabled",
+        "expected_duration_months": 12
+      }
+    },
+    "expected": {
+      "outcome": "request_info",
+      "plantedIssue": "unsigned_physician_cert",
+      "teachingNote": "The physician certification lacks a signature."
+    }
+  },
+  {
+    "caseId": "EX-27-0027",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0027",
+      "fullName": "Ruben D. Ortiz",
+      "dob": "1976-10-08",
+      "medicaidId": "RV-6699-7183",
+      "county": "Birch"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-16",
+    "documents": [
+      {
+        "documentId": "EX-27-0027-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0027/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0027-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "production/EX-27-0027/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0027-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Ruben D. Ortiz",
+        "person_dob": "1976-10-08",
+        "document_date": "2026-11-14",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-6699-7183",
+        "county": "Birch"
+      },
+      "EX-27-0027-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Casey Ortiz",
+        "person_dob": "1976-10-08",
+        "document_date": "2026-10-27",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Riley Shah (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "substance_use_disorder",
+        "expected_duration_months": 12
+      }
+    },
+    "expected": {
+      "outcome": "manual_review",
+      "plantedIssue": "evidence_name_mismatch",
+      "teachingNote": "Evidence uses a different first name; identity needs manual review."
+    }
+  },
+  {
+    "caseId": "EX-27-0028",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0028",
+      "fullName": "Clara J. Bennett",
+      "dob": "1969-01-15",
+      "medicaidId": "RV-6836-7412",
+      "county": "Elm"
+    },
+    "requestedCategory": "veteran_total_disability",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-23",
+    "documents": [
+      {
+        "documentId": "EX-27-0028-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0028/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0028-D2",
+        "fileName": "02_va_benefit_letter.pdf",
+        "relPath": "production/EX-27-0028/02_va_benefit_letter.pdf",
+        "docType": "va_benefit_letter"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0028-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Clara J. Bennett",
+        "person_dob": "1969-01-15",
+        "document_date": "2026-11-21",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "veteran_total_disability",
+        "medicaid_id": "RV-6836-7412",
+        "county": "Elm"
+      },
+      "EX-27-0028-D2": {
+        "doc_type": "va_benefit_letter",
+        "person_name": "Clara J. Bennett",
+        "person_dob": "1969-01-15",
+        "document_date": "2026-11-11",
+        "signature_present": true,
+        "issuer_name": "Veterans Benefits Office (fictional)",
+        "requested_exemption": "none",
+        "combined_rating_percent": 70,
+        "individual_unemployability": false
+      }
+    },
+    "expected": {
+      "outcome": "deny",
+      "plantedIssue": "va_rating_below_total",
+      "teachingNote": "A 70% rating without TDIU is not a total disability rating."
+    }
+  },
+  {
+    "caseId": "EX-27-0029",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0029",
+      "fullName": "Malcolm S. Price",
+      "dob": "2002-04-22",
+      "medicaidId": "RV-6973-7641",
+      "county": "Maple"
+    },
+    "requestedCategory": "caregiver_child",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-30",
+    "documents": [
+      {
+        "documentId": "EX-27-0029-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0029/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0029-D2",
+        "fileName": "02_birth_certificate.pdf",
+        "relPath": "production/EX-27-0029/02_birth_certificate.pdf",
+        "docType": "birth_certificate"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0029-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Malcolm S. Price",
+        "person_dob": "2002-04-22",
+        "document_date": "2026-11-28",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "caregiver_child",
+        "medicaid_id": "RV-6973-7641",
+        "county": "Maple"
+      },
+      "EX-27-0029-D2": {
+        "doc_type": "birth_certificate",
+        "person_name": "Chloe E. Barrett",
+        "person_dob": "2012-01-01",
+        "document_date": "2026-11-18",
+        "signature_present": true,
+        "issuer_name": "Riverton Office of Vital Records (fictional state)",
+        "requested_exemption": "none",
+        "parent_names": "Malcolm S. Price; Arun Nair"
+      }
+    },
+    "expected": {
+      "outcome": "deny",
+      "plantedIssue": "child_over_age_13",
+      "teachingNote": "The child is 15 on the first day of the effective month."
+    }
+  },
+  {
+    "caseId": "EX-27-0030",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0030",
+      "fullName": "Anika R. Bose",
+      "dob": "1995-07-03",
+      "medicaidId": "RV-7110-7870",
+      "county": "Cedar"
+    },
+    "requestedCategory": "tribal_member",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-07",
+    "documents": [
+      {
+        "documentId": "EX-27-0030-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0030/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0030-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Anika R. Bose",
+        "person_dob": "1995-07-03",
+        "document_date": "2026-12-05",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-7110-7870",
+        "county": "Cedar"
+      }
+    },
+    "expected": {
+      "outcome": "request_info",
+      "plantedIssue": "missing_evidence_document",
+      "teachingNote": "The packet has no tribal enrollment evidence document."
+    }
+  },
+  {
+    "caseId": "EX-27-0031",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0031",
+      "fullName": "Graham T. Wells",
+      "dob": "1988-10-10",
+      "medicaidId": "RV-7247-8099",
+      "county": "Fir"
+    },
+    "requestedCategory": "pregnancy_postpartum",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-13",
+    "documents": [
+      {
+        "documentId": "EX-27-0031-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0031/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0031-D2",
+        "fileName": "02_pregnancy_verification.pdf",
+        "relPath": "production/EX-27-0031/02_pregnancy_verification.pdf",
+        "docType": "pregnancy_verification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0031-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Graham T. Wells",
+        "person_dob": "1988-10-10",
+        "document_date": "2026-11-11",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "pregnancy_postpartum",
+        "medicaid_id": "RV-7247-8099",
+        "county": "Fir"
+      },
+      "EX-27-0031-D2": {
+        "doc_type": "pregnancy_verification",
+        "person_name": "Graham T. Wells",
+        "person_dob": "1988-10-10",
+        "document_date": "2026-11-01",
+        "signature_present": true,
+        "issuer_name": "Riverton Prenatal Care Center — Dr. Jordan Bennett (fictional)",
+        "requested_exemption": "none",
+        "expected_delivery_date": "2026-10-29"
+      }
+    },
+    "expected": {
+      "outcome": "request_info",
+      "plantedIssue": "passed_due_date_without_delivery",
+      "teachingNote": "The due date passed before submission and no actual delivery date is supplied."
+    }
+  },
+  {
+    "caseId": "EX-27-0032",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0032",
+      "fullName": "Lena C. Marino",
+      "dob": "1981-01-17",
+      "medicaidId": "RV-7384-8328",
+      "county": "Alder"
+    },
+    "requestedCategory": "pregnancy_postpartum",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-20",
+    "documents": [
+      {
+        "documentId": "EX-27-0032-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0032/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0032-D2",
+        "fileName": "02_pregnancy_verification.pdf",
+        "relPath": "production/EX-27-0032/02_pregnancy_verification.pdf",
+        "docType": "pregnancy_verification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0032-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Lena C. Marino",
+        "person_dob": "1981-01-17",
+        "document_date": "2026-11-18",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "pregnancy_postpartum",
+        "medicaid_id": "RV-7384-8328",
+        "county": "Alder"
+      },
+      "EX-27-0032-D2": {
+        "doc_type": "pregnancy_verification",
+        "person_name": "Lena C. Marino",
+        "person_dob": "1981-01-17",
+        "document_date": "2026-11-08",
+        "signature_present": true,
+        "issuer_name": "Riverton Prenatal Care Center — Dr. Taylor Okafor (fictional)",
+        "requested_exemption": "none",
+        "delivery_date": "2025-12-01"
+      }
+    },
+    "expected": {
+      "outcome": "deny",
+      "plantedIssue": "postpartum_period_ended",
+      "teachingNote": "Delivery was December 1, 2025; the 12-month postpartum period ended December 31, 2026, before the February 2027 effective month."
+    }
+  },
+  {
+    "caseId": "EX-27-0033",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0033",
+      "fullName": "Hugo B. Torres",
+      "dob": "1974-04-24",
+      "medicaidId": "RV-7521-8557",
+      "county": "Dogwood"
+    },
+    "requestedCategory": "inpatient_hardship",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-27",
+    "documents": [
+      {
+        "documentId": "EX-27-0033-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0033/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0033-D2",
+        "fileName": "02_hospital_discharge.pdf",
+        "relPath": "production/EX-27-0033/02_hospital_discharge.pdf",
+        "docType": "hospital_discharge"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0033-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Hugo B. Torres",
+        "person_dob": "1974-04-24",
+        "document_date": "2026-11-25",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "inpatient_hardship",
+        "medicaid_id": "RV-7521-8557",
+        "county": "Dogwood"
+      },
+      "EX-27-0033-D2": {
+        "doc_type": "hospital_discharge",
+        "person_name": "Hugo B. Torres",
+        "person_dob": "1974-04-24",
+        "document_date": "2027-01-01",
+        "signature_present": true,
+        "issuer_name": "Dogwood County Regional Hospital (fictional)",
+        "requested_exemption": "none",
+        "admission_date": "2027-01-01",
+        "discharge_date": "2027-01-01",
+        "inpatient_stay": false
+      }
+    },
+    "expected": {
+      "outcome": "deny",
+      "plantedIssue": "emergency_visit_not_admitted",
+      "teachingNote": "The emergency visit did not result in an inpatient admission."
+    }
+  },
+  {
+    "caseId": "EX-27-0034",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0034",
+      "fullName": "Daphne K. West",
+      "dob": "1967-07-05",
+      "medicaidId": "RV-7658-8786",
+      "county": "Juniper"
+    },
+    "requestedCategory": "treatment_program",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-04",
+    "documents": [
+      {
+        "documentId": "EX-27-0034-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0034/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0034-D2",
+        "fileName": "02_treatment_enrollment.pdf",
+        "relPath": "production/EX-27-0034/02_treatment_enrollment.pdf",
+        "docType": "treatment_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0034-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Daphne K. West",
+        "person_dob": "1967-07-05",
+        "document_date": "2026-12-02",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "treatment_program",
+        "medicaid_id": "RV-7658-8786",
+        "county": "Juniper"
+      },
+      "EX-27-0034-D2": {
+        "doc_type": "treatment_enrollment",
+        "person_name": "Daphne K. West",
+        "person_dob": "1967-07-05",
+        "document_date": "2026-09-20",
+        "signature_present": true,
+        "issuer_name": "Juniper Recovery & Wellness Program (fictional)",
+        "requested_exemption": "none",
+        "program_admission_date": "2026-08-06",
+        "currently_enrolled": true
+      }
+    },
+    "expected": {
+      "outcome": "request_info",
+      "plantedIssue": "treatment_letter_expired",
+      "teachingNote": "The treatment letter is 75 days old, exceeding the 60-day limit."
+    }
+  },
+  {
+    "caseId": "EX-27-0035",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0035",
+      "fullName": "Simon A. Fletcher",
+      "dob": "1960-11-15",
+      "medicaidId": "RV-7795-9015",
+      "county": "Birch"
+    },
+    "requestedCategory": "tribal_member",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-10",
+    "documents": [
+      {
+        "documentId": "EX-27-0035-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0035/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0035-D2",
+        "fileName": "02_tribal_enrollment.pdf",
+        "relPath": "production/EX-27-0035/02_tribal_enrollment.pdf",
+        "docType": "tribal_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0035-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Simon A. Fletcher",
+        "person_dob": "1960-11-15",
+        "document_date": "2026-11-08",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-7795-9015",
+        "county": "Birch"
+      },
+      "EX-27-0035-D2": {
+        "doc_type": "tribal_enrollment",
+        "person_name": "Simon A. Fletcher",
+        "person_dob": "1960-11-15",
+        "document_date": "2026-10-29",
+        "signature_present": true,
+        "issuer_name": "Riverbend Band of the Northern Nation (fictional)",
+        "requested_exemption": "none",
+        "enrollment_number": "RB-RN-202635"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "applicant_age_66",
+      "teachingNote": "Applicant is 66, outside the applicable 19–64 age range; approve even though an exemption is unnecessary."
+    }
+  },
+  {
+    "caseId": "EX-27-0036",
+    "set": "production",
+    "applicant": {
+      "applicantId": "A-0036",
+      "fullName": "Ruth N. Delgado",
+      "dob": "1993-01-19",
+      "medicaidId": "RV-7932-9244",
+      "county": "Elm"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-17",
+    "documents": [
+      {
+        "documentId": "EX-27-0036-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "production/EX-27-0036/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-0036-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "production/EX-27-0036/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-0036-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Ruth N. Delgado",
+        "person_dob": "1993-01-19",
+        "document_date": "2026-11-15",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-7932-9244",
+        "county": "Elm"
+      },
+      "EX-27-0036-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Ruth N. Delgado",
+        "person_dob": "1993-01-19",
+        "document_date": "2026-10-28",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Morgan Ellis (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "blind_or_disabled",
+        "expected_duration_months": 6
+      }
+    },
+    "expected": {
+      "outcome": "manual_review",
+      "plantedIssue": "form_category_disagrees",
+      "teachingNote": "The form checks tribal_member while the case was filed as medically_frail."
+    }
+  },
+  {
+    "caseId": "EX-27-T001",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T001",
+      "fullName": "Ethan P. Mercer",
+      "dob": "1986-04-26",
+      "medicaidId": "RV-8069-9473",
+      "county": "Maple"
+    },
+    "requestedCategory": "caregiver_child",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-12-01",
+    "documents": [
+      {
+        "documentId": "EX-27-T001-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T001/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T001-D2",
+        "fileName": "02_birth_certificate.pdf",
+        "relPath": "training/EX-27-T001/02_birth_certificate.pdf",
+        "docType": "birth_certificate"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T001-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Ethan P. Mercer",
+        "person_dob": "1986-04-26",
+        "document_date": "2026-11-29",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "caregiver_child",
+        "medicaid_id": "RV-8069-9473",
+        "county": "Maple"
+      },
+      "EX-27-T001-D2": {
+        "doc_type": "birth_certificate",
+        "person_name": "Eva D. Nowak",
+        "person_dob": "2013-03-15",
+        "document_date": "2026-11-19",
+        "signature_present": true,
+        "issuer_name": "Riverton Office of Vital Records (fictional state)",
+        "requested_exemption": "none",
+        "parent_names": "Ethan P. Mercer; Arun Nair"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "child_turns_14_during_exemption",
+      "teachingNote": "Child turns 14 on March 15, 2027; approve with exemption ending February 28, before the six-month cap."
+    }
+  },
+  {
+    "caseId": "EX-27-T002",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T002",
+      "fullName": "Amara J. Eze",
+      "dob": "1979-07-07",
+      "medicaidId": "RV-8206-9702",
+      "county": "Cedar"
+    },
+    "requestedCategory": "veteran_total_disability",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-08",
+    "documents": [
+      {
+        "documentId": "EX-27-T002-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T002/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T002-D2",
+        "fileName": "02_va_benefit_letter.pdf",
+        "relPath": "training/EX-27-T002/02_va_benefit_letter.pdf",
+        "docType": "va_benefit_letter"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T002-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Amara J. Eze",
+        "person_dob": "1979-07-07",
+        "document_date": "2026-12-06",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "veteran_total_disability",
+        "medicaid_id": "RV-8206-9702",
+        "county": "Cedar"
+      },
+      "EX-27-T002-D2": {
+        "doc_type": "va_benefit_letter",
+        "person_name": "Amara J. Eze",
+        "person_dob": "1979-07-07",
+        "document_date": "2026-11-26",
+        "signature_present": true,
+        "issuer_name": "Veterans Benefits Office (fictional)",
+        "requested_exemption": "none",
+        "combined_rating_percent": 80,
+        "individual_unemployability": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "va_80_with_tdiu",
+      "teachingNote": "An 80% combined rating qualifies because the letter explicitly confirms payment at 100% due to TDIU."
+    }
+  },
+  {
+    "caseId": "EX-27-T003",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T003",
+      "fullName": "Lucas M. Hart",
+      "dob": "1972-10-14",
+      "medicaidId": "RV-8343-9931",
+      "county": "Fir"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-14",
+    "documents": [
+      {
+        "documentId": "EX-27-T003-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T003/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T003-D2",
+        "fileName": "02_physician_certification.png",
+        "relPath": "training/EX-27-T003/02_physician_certification.png",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T003-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Lucas M. Hart",
+        "person_dob": "1972-10-14",
+        "document_date": "2026-11-12",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-8343-9931",
+        "county": "Fir"
+      },
+      "EX-27-T003-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Hart, Lucas M.",
+        "person_dob": "1972-10-14",
+        "document_date": "2026-10-25",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Taylor Okafor (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "adl_impairment",
+        "expected_duration_months": 12
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "evidence_name_reversed_order",
+      "teachingNote": "Evidence uses 'Last, First M.' order; first/last normalization still matches the applicant."
+    }
+  },
+  {
+    "caseId": "EX-27-T004",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T004",
+      "fullName": "Beatrix C. Nolan",
+      "dob": "2005-01-21",
+      "medicaidId": "RV-8480-1160",
+      "county": "Alder"
+    },
+    "requestedCategory": "tribal_member",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-21",
+    "documents": [
+      {
+        "documentId": "EX-27-T004-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T004/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T004-D2",
+        "fileName": "02_tribal_enrollment.pdf",
+        "relPath": "training/EX-27-T004/02_tribal_enrollment.pdf",
+        "docType": "tribal_enrollment"
+      },
+      {
+        "documentId": "EX-27-T004-D3",
+        "fileName": "03_other.pdf",
+        "relPath": "training/EX-27-T004/03_other.pdf",
+        "docType": "other"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T004-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Beatrix C. Nolan",
+        "person_dob": "2005-01-21",
+        "document_date": "2026-11-19",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-8480-1160",
+        "county": "Alder"
+      },
+      "EX-27-T004-D2": {
+        "doc_type": "tribal_enrollment",
+        "person_name": "Beatrix C. Nolan",
+        "person_dob": "2005-01-21",
+        "document_date": "2026-11-09",
+        "signature_present": true,
+        "issuer_name": "Riverbend Band of the Northern Nation (fictional)",
+        "requested_exemption": "none",
+        "enrollment_number": "RB-RN-202640"
+      },
+      "EX-27-T004-D3": {
+        "doc_type": "other",
+        "person_name": "Beatrix C. Nolan",
+        "document_date": "2026-11-14",
+        "signature_present": false,
+        "issuer_name": "Maple Grove Home Goods (fictional)",
+        "requested_exemption": "none"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "extra_pay_stub_distractor",
+      "teachingNote": "The extra other/pay-stub document must not distract from valid tribal enrollment evidence."
+    }
+  },
+  {
+    "caseId": "EX-27-T005",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T005",
+      "fullName": "Samir D. Ali",
+      "dob": "1998-04-02",
+      "medicaidId": "RV-8617-1389",
+      "county": "Dogwood"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-28",
+    "documents": [
+      {
+        "documentId": "EX-27-T005-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T005/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T005-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "training/EX-27-T005/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T005-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Samir D. Ali",
+        "person_dob": "1998-04-03",
+        "document_date": "2026-11-26",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-8617-1389",
+        "county": "Dogwood"
+      },
+      "EX-27-T005-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Samir D. Ali",
+        "person_dob": "1998-04-03",
+        "document_date": "2026-11-08",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Morgan Ellis (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "blind_or_disabled",
+        "expected_duration_months": 12
+      }
+    },
+    "expected": {
+      "outcome": "manual_review",
+      "plantedIssue": "dob_conflicts_with_applicant_record",
+      "teachingNote": "Form and evidence agree with each other but their DOB differs by one day from the applicant record; manual review."
+    }
+  },
+  {
+    "caseId": "EX-27-T006",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T006",
+      "fullName": "Harriet L. Shaw",
+      "dob": "1991-07-09",
+      "medicaidId": "RV-8754-1618",
+      "county": "Juniper"
+    },
+    "requestedCategory": "pregnancy_postpartum",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-05",
+    "documents": [
+      {
+        "documentId": "EX-27-T006-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T006/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T006-D2",
+        "fileName": "02_pregnancy_verification.pdf",
+        "relPath": "training/EX-27-T006/02_pregnancy_verification.pdf",
+        "docType": "pregnancy_verification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T006-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Harriet L. Shaw",
+        "person_dob": "1991-07-09",
+        "document_date": "2026-12-03",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "pregnancy_postpartum",
+        "medicaid_id": "RV-8754-1618",
+        "county": "Juniper"
+      },
+      "EX-27-T006-D2": {
+        "doc_type": "pregnancy_verification",
+        "person_name": "Harriet L. Shaw",
+        "person_dob": "1991-07-09",
+        "document_date": "2026-11-23",
+        "signature_present": true,
+        "issuer_name": "Riverton Prenatal Care Center — Dr. Taylor Okafor (fictional)",
+        "requested_exemption": "none",
+        "delivery_date": "2026-03-01"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "postpartum_eleven_months",
+      "teachingNote": "Delivery was exactly 11 calendar months before the effective month; postpartum ends March 31, 2027, before the cap."
+    }
+  },
+  {
+    "caseId": "EX-27-T007",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T007",
+      "fullName": "Felix R. Moss",
+      "dob": "1984-10-16",
+      "medicaidId": "RV-8891-1847",
+      "county": "Birch"
+    },
+    "requestedCategory": "inpatient_hardship",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-11",
+    "documents": [
+      {
+        "documentId": "EX-27-T007-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T007/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T007-D2",
+        "fileName": "02_hospital_discharge.png",
+        "relPath": "training/EX-27-T007/02_hospital_discharge.png",
+        "docType": "hospital_discharge"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T007-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Felix R. Moss",
+        "person_dob": "1984-10-16",
+        "document_date": "2026-11-09",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "inpatient_hardship",
+        "medicaid_id": "RV-8891-1847",
+        "county": "Birch"
+      },
+      "EX-27-T007-D2": {
+        "doc_type": "hospital_discharge",
+        "person_name": "Felix R. Moss",
+        "person_dob": "1984-10-16",
+        "document_date": "2027-01-01",
+        "signature_present": true,
+        "issuer_name": "Birch County Regional Hospital (fictional)",
+        "requested_exemption": "none",
+        "admission_date": "2026-12-28",
+        "discharge_date": "2027-01-01",
+        "inpatient_stay": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "inpatient_discharge_on_effective_first_day",
+      "teachingNote": "Inpatient stay December 28, 2026 through January 1, 2027; discharge exactly on the effective month's first day overlaps January by one day, so approve through January 31."
+    }
+  },
+  {
+    "caseId": "EX-27-T008",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T008",
+      "fullName": "Camille A. Roy",
+      "dob": "1977-01-23",
+      "medicaidId": "RV-9028-2076",
+      "county": "Elm"
+    },
+    "requestedCategory": "inpatient_hardship",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-18",
+    "documents": [
+      {
+        "documentId": "EX-27-T008-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T008/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T008-D2",
+        "fileName": "02_hospital_discharge.pdf",
+        "relPath": "training/EX-27-T008/02_hospital_discharge.pdf",
+        "docType": "hospital_discharge"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T008-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Camille A. Roy",
+        "person_dob": "1977-01-23",
+        "document_date": "2026-11-16",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "inpatient_hardship",
+        "medicaid_id": "RV-9028-2076",
+        "county": "Elm"
+      },
+      "EX-27-T008-D2": {
+        "doc_type": "hospital_discharge",
+        "person_name": "Camille A. Roy",
+        "person_dob": "1977-01-23",
+        "document_date": "2027-01-04",
+        "signature_present": true,
+        "issuer_name": "Elm County Regional Hospital (fictional)",
+        "requested_exemption": "none",
+        "admission_date": "2026-12-28",
+        "discharge_date": "2027-01-04",
+        "inpatient_stay": true
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "inpatient_stay_spans_month_boundary",
+      "teachingNote": "An inpatient stay from December 28 through January 3 overlaps the January effective month; later discharge evidence is in the packet."
+    }
+  },
+  {
+    "caseId": "EX-27-T009",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T009",
+      "fullName": "Jonah T. Pierce",
+      "dob": "1970-04-04",
+      "medicaidId": "RV-9165-2305",
+      "county": "Maple"
+    },
+    "requestedCategory": "tribal_member",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-11-25",
+    "documents": [
+      {
+        "documentId": "EX-27-T009-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T009/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T009-D2",
+        "fileName": "02_tribal_enrollment.pdf",
+        "relPath": "training/EX-27-T009/02_tribal_enrollment.pdf",
+        "docType": "tribal_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T009-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Jonah T. Pierce",
+        "person_dob": "1970-04-04",
+        "document_date": "2026-11-23",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-9165-2305",
+        "county": "Maple"
+      },
+      "EX-27-T009-D2": {
+        "doc_type": "tribal_enrollment",
+        "person_name": "Jonah T. Whitfield",
+        "person_dob": "1970-04-04",
+        "document_date": "2026-11-13",
+        "signature_present": true,
+        "issuer_name": "Riverbend Band of the Northern Nation (fictional)",
+        "requested_exemption": "none",
+        "enrollment_number": "RB-RN-202645"
+      }
+    },
+    "expected": {
+      "outcome": "manual_review",
+      "plantedIssue": "married_name_mismatch",
+      "teachingNote": "Evidence shows a prior surname; first name alone is insufficient for the first-and-last identity check."
+    }
+  },
+  {
+    "caseId": "EX-27-T010",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T010",
+      "fullName": "Bianca S. Luna",
+      "dob": "2003-07-11",
+      "medicaidId": "RV-9302-2534",
+      "county": "Cedar"
+    },
+    "requestedCategory": "tribal_member",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-12-02",
+    "documents": [
+      {
+        "documentId": "EX-27-T010-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T010/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T010-D2",
+        "fileName": "02_tribal_enrollment.png",
+        "relPath": "training/EX-27-T010/02_tribal_enrollment.png",
+        "docType": "tribal_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T010-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Bianca S. Luna",
+        "person_dob": "2003-07-11",
+        "document_date": "2026-11-30",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "tribal_member",
+        "medicaid_id": "RV-9302-2534",
+        "county": "Cedar"
+      },
+      "EX-27-T010-D2": {
+        "doc_type": "tribal_enrollment",
+        "person_name": "Bianca S. Luna",
+        "person_dob": "2003-07-11",
+        "document_date": "2026-11-20",
+        "signature_present": true,
+        "issuer_name": "Riverbend Band of the Northern Nation (fictional)",
+        "requested_exemption": "none",
+        "enrollment_number": "RB-RN-202646"
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "low_quality_scanned_evidence",
+      "teachingNote": "Low-quality scanned enrollment evidence is nevertheless legible and complete; expected ground truth remains an approval."
+    }
+  },
+  {
+    "caseId": "EX-27-T011",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T011",
+      "fullName": "Arthur N. Hayes",
+      "dob": "1996-10-18",
+      "medicaidId": "RV-9439-2763",
+      "county": "Fir"
+    },
+    "requestedCategory": "medically_frail",
+    "effectiveMonth": "2027-01",
+    "submittedDate": "2026-12-09",
+    "documents": [
+      {
+        "documentId": "EX-27-T011-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T011/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T011-D2",
+        "fileName": "02_physician_certification.pdf",
+        "relPath": "training/EX-27-T011/02_physician_certification.pdf",
+        "docType": "physician_certification"
+      },
+      {
+        "documentId": "EX-27-T011-D3",
+        "fileName": "03_physician_certification.pdf",
+        "relPath": "training/EX-27-T011/03_physician_certification.pdf",
+        "docType": "physician_certification"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T011-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Arthur N. Hayes",
+        "person_dob": "1996-10-18",
+        "document_date": "2026-12-07",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "medically_frail",
+        "medicaid_id": "RV-9439-2763",
+        "county": "Fir"
+      },
+      "EX-27-T011-D2": {
+        "doc_type": "physician_certification",
+        "person_name": "Arthur N. Hayes",
+        "person_dob": "1996-10-18",
+        "document_date": "2026-11-19",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Riley Shah (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "substance_use_disorder",
+        "expected_duration_months": 12
+      },
+      "EX-27-T011-D3": {
+        "doc_type": "physician_certification",
+        "person_name": "Arthur N. Hayes",
+        "person_dob": "1996-10-18",
+        "document_date": "2026-08-19",
+        "signature_present": true,
+        "issuer_name": "Riverton Community Clinic — Dr. Riley Shah (fictional)",
+        "requested_exemption": "none",
+        "condition_category": "substance_use_disorder",
+        "expected_duration_months": 12
+      }
+    },
+    "expected": {
+      "outcome": "approve",
+      "plantedIssue": "two_certifications_current_first",
+      "teachingNote": "Two physician certifications are present. Documents order is intentional: current D2/file 02 precedes expired D3/file 03; rules.ts evaluates the FIRST physician certification, so the outcome is deterministically approve."
+    }
+  },
+  {
+    "caseId": "EX-27-T012",
+    "set": "training",
+    "applicant": {
+      "applicantId": "A-T012",
+      "fullName": "Willa K. Stone",
+      "dob": "1989-01-25",
+      "medicaidId": "RV-9576-2992",
+      "county": "Alder"
+    },
+    "requestedCategory": "treatment_program",
+    "effectiveMonth": "2027-02",
+    "submittedDate": "2026-11-15",
+    "documents": [
+      {
+        "documentId": "EX-27-T012-D1",
+        "fileName": "01_exemption_request_form.pdf",
+        "relPath": "training/EX-27-T012/01_exemption_request_form.pdf",
+        "docType": "exemption_request_form"
+      },
+      {
+        "documentId": "EX-27-T012-D2",
+        "fileName": "02_treatment_enrollment.pdf",
+        "relPath": "training/EX-27-T012/02_treatment_enrollment.pdf",
+        "docType": "treatment_enrollment"
+      }
+    ],
+    "groundTruth": {
+      "EX-27-T012-D1": {
+        "doc_type": "exemption_request_form",
+        "person_name": "Willa K. Stone",
+        "person_dob": "1989-01-25",
+        "document_date": "2026-11-13",
+        "signature_present": true,
+        "issuer_name": "Riverton Department of Health & Human Services (fictional state)",
+        "requested_exemption": "treatment_program",
+        "medicaid_id": "RV-9576-2992",
+        "county": "Alder"
+      },
+      "EX-27-T012-D2": {
+        "doc_type": "treatment_enrollment",
+        "person_name": "Willa K. Stone",
+        "person_dob": "1989-01-25",
+        "document_date": "2026-10-31",
+        "signature_present": true,
+        "issuer_name": "Alder Recovery & Wellness Program (fictional)",
+        "requested_exemption": "none",
+        "program_admission_date": "2026-07-18",
+        "currently_enrolled": false
+      }
+    },
+    "expected": {
+      "outcome": "deny",
+      "plantedIssue": "treatment_program_discharged",
+      "teachingNote": "A current letter explicitly says the participant was discharged and is no longer enrolled."
+    }
+  }
+]

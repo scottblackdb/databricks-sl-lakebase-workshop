@@ -1,0 +1,839 @@
+{
+  "datasets": [
+    {
+      "name": "ds_requests",
+      "displayName": "Exemption requests",
+      "queryLines": [
+        "SELECT case_id, case_set, category_label, county, applicant_age, effective_month,\n",
+        "       submitted_at, DATE_TRUNC('WEEK', submitted_at) AS submitted_week, status, caseworker,\n",
+        "       decided_at, turnaround_hours, turnaround_hours / 24.0 AS turnaround_days,\n",
+        "       COALESCE(decision, 'pending') AS decision, reason_code, ai_recommendation, ai_confidence,\n",
+        "       CASE WHEN ai_confidence IS NULL THEN '4 Not analyzed'\n",
+        "            WHEN ai_confidence < 0.75 THEN '1 Low (<0.75)'\n",
+        "            WHEN ai_confidence < 0.9 THEN '2 Medium (0.75-0.9)'\n",
+        "            ELSE '3 High (>=0.9)' END AS confidence_band,\n",
+        "       CASE WHEN overrode_ai THEN 1 ELSE 0 END AS override_flag,\n",
+        "       CASE WHEN decision IS NOT NULL THEN 1 ELSE 0 END AS decided_flag,\n",
+        "       CASE WHEN decision = 'approve' THEN 1 ELSE 0 END AS approved_flag,\n",
+        "       CASE WHEN status <> 'decided' THEN 1 ELSE 0 END AS open_flag,\n",
+        "       exemption_start, exemption_end, document_count, documents_analyzed, analysis_seconds\n",
+        "FROM main.default.exemption_requests\n",
+        "WHERE case_set IN ('production', 'history')\n"
+      ],
+      "columns": [
+        {
+          "displayName": "Requests",
+          "description": "Number of exemption requests",
+          "expression": "COUNT(`case_id`)"
+        },
+        {
+          "displayName": "Open Requests",
+          "description": "Requests not yet decided",
+          "expression": "SUM(`open_flag`)"
+        },
+        {
+          "displayName": "Approval Rate",
+          "description": "Approved / decided",
+          "expression": "SUM(`approved_flag`) * 1.0 / NULLIF(SUM(`decided_flag`), 0)"
+        },
+        {
+          "displayName": "Override Rate",
+          "description": "Decisions that differed from the AI recommendation / decided",
+          "expression": "SUM(`override_flag`) * 1.0 / NULLIF(SUM(`decided_flag`), 0)"
+        },
+        {
+          "displayName": "Avg Turnaround Days",
+          "description": "Average days from submission to decision",
+          "expression": "AVG(`turnaround_days`)"
+        }
+      ]
+    },
+    {
+      "name": "ds_open",
+      "displayName": "Open requests",
+      "queryLines": [
+        "SELECT case_id, category_label, county, submitted_at, status, caseworker, documents_analyzed, document_count\n",
+        "FROM main.default.exemption_requests\n",
+        "WHERE case_set = 'production' AND status <> 'decided'\n",
+        "ORDER BY submitted_at\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Community Engagement Exemptions \u2014 Caseworker Operations\n",
+                "\n",
+                "Requests for exemption from the H.R. 1 \u00a771119 community engagement requirement (80 hours/month, effective January 2027). Data streams from the caseworker app's Lakebase database into Delta via **Lakehouse Sync**. **Watch the override rate:** caseworkers overrule the AI recommendation far more often when extraction confidence is low. *Synthetic training data.*\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_category",
+            "queries": [
+              {
+                "name": "ds_requests_category_label",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "category_label",
+                      "expression": "`category_label`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "category_label",
+                    "displayName": "Exemption category",
+                    "queryName": "ds_requests_category_label"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Exemption category",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_county",
+            "queries": [
+              {
+                "name": "ds_requests_county",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "county",
+                      "expression": "`county`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "county",
+                    "displayName": "County",
+                    "queryName": "ds_requests_county"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "County",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_caseworker",
+            "queries": [
+              {
+                "name": "ds_requests_caseworker",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "caseworker",
+                      "expression": "`caseworker`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "caseworker",
+                    "displayName": "Caseworker",
+                    "queryName": "ds_requests_caseworker"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Caseworker",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_requests",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "measure(Requests)",
+                      "expression": "MEASURE(`Requests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Requests)",
+                  "displayName": "Requests"
+                }
+              },
+              "frame": {
+                "title": "Requests",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_open",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "measure(Open Requests)",
+                      "expression": "MEASURE(`Open Requests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Open Requests)",
+                  "displayName": "Open requests"
+                }
+              },
+              "frame": {
+                "title": "Open requests",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_approval",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "measure(Approval Rate)",
+                      "expression": "MEASURE(`Approval Rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Approval Rate)",
+                  "displayName": "Approval rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Approval rate",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_override",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "measure(Override Rate)",
+                      "expression": "MEASURE(`Override Rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Override Rate)",
+                  "displayName": "AI override rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "AI override rate",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "weekly_volume",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "weekly(submitted_week)",
+                      "expression": "DATE_TRUNC(\"WEEK\", `submitted_week`)"
+                    },
+                    {
+                      "name": "measure(Requests)",
+                      "expression": "MEASURE(`Requests`)"
+                    },
+                    {
+                      "name": "decision",
+                      "expression": "`decision`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "weekly(submitted_week)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Week submitted"
+                },
+                "y": {
+                  "fieldName": "measure(Requests)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Requests"
+                },
+                "color": {
+                  "fieldName": "decision",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "approve",
+                        "color": "#3C9D8F"
+                      },
+                      {
+                        "value": "deny",
+                        "color": "#E0654F"
+                      },
+                      {
+                        "value": "request_info",
+                        "color": "#F2B441"
+                      },
+                      {
+                        "value": "pending",
+                        "color": "#9AA5B1"
+                      }
+                    ]
+                  },
+                  "displayName": "Decision"
+                }
+              },
+              "frame": {
+                "title": "Requests by week and decision",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "by_category",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "category_label",
+                      "expression": "`category_label`"
+                    },
+                    {
+                      "name": "measure(Requests)",
+                      "expression": "MEASURE(`Requests`)"
+                    },
+                    {
+                      "name": "decision",
+                      "expression": "`decision`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(Requests)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Requests"
+                },
+                "y": {
+                  "fieldName": "category_label",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "value"
+                    }
+                  },
+                  "displayName": "Category"
+                },
+                "color": {
+                  "fieldName": "decision",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "approve",
+                        "color": "#3C9D8F"
+                      },
+                      {
+                        "value": "deny",
+                        "color": "#E0654F"
+                      },
+                      {
+                        "value": "request_info",
+                        "color": "#F2B441"
+                      },
+                      {
+                        "value": "pending",
+                        "color": "#9AA5B1"
+                      }
+                    ]
+                  },
+                  "displayName": "Decision"
+                }
+              },
+              "frame": {
+                "title": "Requests by exemption category",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "override_by_confidence",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "confidence_band",
+                      "expression": "`confidence_band`"
+                    },
+                    {
+                      "name": "measure(Override Rate)",
+                      "expression": "MEASURE(`Override Rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "confidence_band",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "alphabetical"
+                    }
+                  },
+                  "displayName": "AI confidence band"
+                },
+                "y": {
+                  "fieldName": "measure(Override Rate)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Override rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "AI override rate by extraction confidence",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "turnaround_by_caseworker",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "caseworker",
+                      "expression": "`caseworker`"
+                    },
+                    {
+                      "name": "measure(Avg Turnaround Days)",
+                      "expression": "MEASURE(`Avg Turnaround Days`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(Avg Turnaround Days)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Avg days",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "caseworker",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "value"
+                    }
+                  },
+                  "displayName": "Caseworker"
+                }
+              },
+              "frame": {
+                "title": "Average turnaround (days) by caseworker",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 12,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "open_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Open requests\n",
+                "Live work queue from the shared production branch (as of the last Lakehouse Sync).\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "open_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_open",
+                  "fields": [
+                    {
+                      "name": "case_id",
+                      "expression": "`case_id`"
+                    },
+                    {
+                      "name": "category_label",
+                      "expression": "`category_label`"
+                    },
+                    {
+                      "name": "county",
+                      "expression": "`county`"
+                    },
+                    {
+                      "name": "submitted_at",
+                      "expression": "`submitted_at`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "caseworker",
+                      "expression": "`caseworker`"
+                    },
+                    {
+                      "name": "documents_analyzed",
+                      "expression": "`documents_analyzed`"
+                    },
+                    {
+                      "name": "document_count",
+                      "expression": "`document_count`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "case_id",
+                    "displayName": "Case"
+                  },
+                  {
+                    "fieldName": "category_label",
+                    "displayName": "Category"
+                  },
+                  {
+                    "fieldName": "county",
+                    "displayName": "County"
+                  },
+                  {
+                    "fieldName": "submitted_at",
+                    "displayName": "Submitted"
+                  },
+                  {
+                    "fieldName": "status",
+                    "displayName": "Status"
+                  },
+                  {
+                    "fieldName": "caseworker",
+                    "displayName": "Caseworker"
+                  },
+                  {
+                    "fieldName": "documents_analyzed",
+                    "displayName": "Docs analyzed"
+                  },
+                  {
+                    "fieldName": "document_count",
+                    "displayName": "Docs"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Open requests",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#F7F8FA",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#1B2733",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#1D5C8C",
+        "#3C9D8F",
+        "#F2B441",
+        "#E0654F",
+        "#7A5195",
+        "#5DA9E9",
+        "#9AA5B1"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}
