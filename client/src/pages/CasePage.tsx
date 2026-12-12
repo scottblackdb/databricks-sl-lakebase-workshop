@@ -281,7 +281,7 @@ export function CasePage() {
           <Card>
             <CardContent className="grid grid-cols-2 gap-x-6 gap-y-3 pt-5 text-sm sm:grid-cols-4">
               <Fact label="Applicant" value={data.applicant.fullName} strong />
-              <Fact label="Date of birth" value={data.applicant.dob} mono />
+              <Fact label="Date of birth" value={data.applicant.dob} tabular />
               <Fact label="Medicaid ID" value={data.applicant.medicaidId} mono />
               <Fact label="County" value={`${data.applicant.county} County`} />
               <div className="col-span-2">
@@ -289,8 +289,8 @@ export function CasePage() {
                 <div className="font-medium text-foreground">{info.label}</div>
                 <div className="font-mono text-[11px] text-muted-foreground">{info.citation}</div>
               </div>
-              <Fact label="Effective month" value={data.effectiveMonth} mono />
-              <Fact label="Submitted / SLA due" value={`${data.submittedAt.slice(0, 10)} · Due ${dueDate}`} mono />
+              <Fact label="Effective month" value={data.effectiveMonth} tabular />
+              <Fact label="Submitted / SLA due" value={`${data.submittedAt.slice(0, 10)} · Due ${dueDate}`} tabular />
             </CardContent>
           </Card>
 
@@ -436,11 +436,29 @@ export function CasePage() {
   );
 }
 
-function Fact({ label, value, mono, strong }: { label: string; value: string; mono?: boolean; strong?: boolean }) {
+function Fact({
+  label,
+  value,
+  mono,
+  tabular,
+  strong,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  tabular?: boolean;
+  strong?: boolean;
+}) {
   return (
     <div>
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`${strong ? 'font-semibold' : 'font-medium'} ${mono ? 'font-mono text-xs pt-0.5' : ''}`}>{value}</div>
+      <div
+        className={`${strong ? 'font-semibold' : 'font-medium'} ${
+          mono ? 'font-mono text-xs pt-0.5' : tabular ? 'tabular-nums' : ''
+        }`}
+      >
+        {value}
+      </div>
     </div>
   );
 }

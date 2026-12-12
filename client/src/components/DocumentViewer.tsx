@@ -272,7 +272,7 @@ function PageImage({
                         y={pillY + 18}
                         fontSize={14}
                         fontWeight={600}
-                        fontFamily=" ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+                        fontFamily="var(--font-sans)"
                         style={{ fill: 'var(--primary-foreground)' }}
                       >
                         {labelText}
