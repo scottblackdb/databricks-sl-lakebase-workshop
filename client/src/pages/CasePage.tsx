@@ -77,6 +77,10 @@ function isDecisionChoice(v: string): v is DecisionChoice {
 
 export function CasePage() {
   const { caseId = '' } = useParams();
+  return <CaseWorkspace key={caseId} caseId={caseId} />;
+}
+
+function CaseWorkspace({ caseId }: { caseId: string }) {
   const { data, error, reload, setData } = useApi(() => api.case(caseId), caseId, (d) => d.analysisStatus === 'running');
   const [activeDoc, setActiveDoc] = useState<string | null>(null);
   const [docTab, setDocTab] = useState<DocTab>('page');
@@ -216,7 +220,7 @@ export function CasePage() {
             </Button>
           )}
           {data.mine && data.status === 'in_review' && (
-            <Button variant="ghost" size="sm" onClick={() => void run('release', () => api.release(data.caseId))} disabled={!!busy}>
+            <Button variant="ghost" size="sm" onClick={() => void run('release', () => api.release(data.caseId))} disabled={!!busy || data.analysisStatus === 'running'}>
               {busy === 'release' ? 'Releasing…' : 'Release case'}
             </Button>
           )}
@@ -320,6 +324,7 @@ export function CasePage() {
                       className={`h-auto py-1.5 px-3 text-left ${hasSelectedCitation && !isActive ? 'border-warning ring-1 ring-warning/40' : ''}`}
                       onClick={() => {
                         setActiveDoc(d.documentId);
+                        setDocTab('page');
                         if (selection && selection.documentId !== d.documentId) {
                           setSelection(null);
                         }
@@ -502,11 +507,14 @@ function DocumentPanel({
 
   if (a?.status === 'failed') {
     return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Document analysis failed</AlertTitle>
-        <AlertDescription>{a.error}</AlertDescription>
-      </Alert>
+      <div className="space-y-3">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Document analysis failed</AlertTitle>
+          <AlertDescription>{a.error}</AlertDescription>
+        </Alert>
+        <DocumentViewer key={doc.documentId} doc={doc} highlights={[]} />
+      </div>
     );
   }
 
@@ -1017,7 +1025,7 @@ function DecisionCard({
 
         <Button
           className="w-full"
-          disabled={!canWork || needsClaim || busy || (needsPeriod && !validPeriod) || (decision === 'deny' && notes.trim().length < 5)}
+          disabled={!canWork || needsClaim || busy || data.analysisStatus === 'running' || (needsPeriod && !validPeriod) || (decision === 'deny' && notes.trim().length < 5)}
           onClick={() => onDecide({
             decision,
             reasonCode: reason,

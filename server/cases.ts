@@ -152,6 +152,15 @@ export async function listCases(pool: Pool, opts: { set?: string; status?: strin
 }
 
 export async function getCase(pool: Pool, caseId: string, me: string): Promise<CaseDetail> {
+  return readCase(pool, caseId, me, () => recoverInterruptedAnalysis(pool, caseId));
+}
+
+async function readCase(
+  pool: Pick<Pool, 'query'>,
+  caseId: string,
+  me: string,
+  recover?: () => Promise<void>,
+): Promise<CaseDetail> {
   const c = await pool.query<CaseRow>(
     `SELECT c.*, a.full_name, a.dob::text AS dob, a.medicaid_id, a.county
        FROM ${S}.cases c JOIN ${S}.applicants a USING (applicant_id) WHERE c.case_id = $1`,
@@ -167,8 +176,8 @@ export async function getCase(pool: Pool, caseId: string, me: string): Promise<C
     [caseId],
   );
   let docs = await readDocuments();
-  if (docs.rows.some((d) => d.status === 'running') && !running.has(caseId)) {
-    await recoverInterruptedAnalysis(pool, caseId);
+  if (recover && docs.rows.some((d) => d.status === 'running') && !running.has(caseId)) {
+    await recover();
     docs = await readDocuments();
   }
   const documents: DocumentView[] = docs.rows.map((d) => ({
@@ -263,6 +272,7 @@ export async function claimCase(pool: Pool, caseId: string, me: string): Promise
 
 export async function releaseCase(pool: Pool, caseId: string, me: string): Promise<void> {
   await tx(pool, async (client) => {
+    await requireIdleAnalysis(client, caseId);
     const r = await client.query(
       `UPDATE ${S}.cases SET assigned_to = NULL, claimed_at = NULL,
               status = CASE WHEN status = 'in_review' THEN 'new' ELSE status END, updated_at = now()
@@ -274,13 +284,8 @@ export async function releaseCase(pool: Pool, caseId: string, me: string): Promi
 }
 
 export async function recordDecision(pool: Pool, caseId: string, me: string, input: DecisionInput): Promise<DecisionRecord> {
-  const detail = await getCase(pool, caseId, me);
-  const rec = detail.recommendation;
-  const aiRec = rec?.outcome ?? null;
-  const overrode =
-    aiRec != null && (aiRec === 'approve' || aiRec === 'deny' || aiRec === 'request_info') && aiRec !== input.decision;
-
   return tx(pool, async (client) => {
+    await requireIdleAnalysis(client, caseId);
     const r = await client.query<LockRow>(`SELECT status, assigned_to FROM ${S}.cases WHERE case_id = $1 FOR UPDATE`, [caseId]);
     const lock = first(r.rows, `Case ${caseId}`);
     if (lock.status === 'decided') throw new ConflictError('Case is already decided.');
@@ -289,6 +294,11 @@ export async function recordDecision(pool: Pool, caseId: string, me: string, inp
         lock.assigned_to ? `Case is being worked by ${lock.assigned_to}.` : 'Claim the case before recording a decision.',
       );
     }
+    const detail = await readCase(client, caseId, me);
+    const rec = detail.recommendation;
+    const aiRec = rec?.outcome ?? null;
+    const overrode =
+      aiRec != null && (aiRec === 'approve' || aiRec === 'deny' || aiRec === 'request_info') && aiRec !== input.decision;
     let exemptionStart: string | null = null;
     let exemptionEnd: string | null = null;
     if (input.decision === 'approve') {
@@ -340,14 +350,24 @@ export async function recordDecision(pool: Pool, caseId: string, me: string, inp
 const running = new Set<string>();
 const ANALYSIS_LOCK_NAMESPACE = 71120;
 
+async function tryAnalysisTransactionLock(client: PoolClient, caseId: string): Promise<boolean> {
+  const { rows } = await client.query<{ locked: boolean }>(
+    'SELECT pg_try_advisory_xact_lock($1, hashtext($2)) AS locked',
+    [ANALYSIS_LOCK_NAMESPACE, caseId],
+  );
+  return rows[0]?.locked === true;
+}
+
+async function requireIdleAnalysis(client: PoolClient, caseId: string): Promise<void> {
+  if (!(await tryAnalysisTransactionLock(client, caseId))) {
+    throw new ConflictError('Case analysis or another case update is in progress. Try again shortly.');
+  }
+}
+
 // Recover on case reads, including when another app instance stopped after this one started.
 async function recoverInterruptedAnalysis(pool: Pool, caseId: string): Promise<void> {
   await tx(pool, async (client) => {
-    const { rows } = await client.query<{ locked: boolean }>(
-      'SELECT pg_try_advisory_xact_lock($1, hashtext($2)) AS locked',
-      [ANALYSIS_LOCK_NAMESPACE, caseId],
-    );
-    if (!rows[0]?.locked) return;
+    if (!(await tryAnalysisTransactionLock(client, caseId))) return;
     await client.query(
       `UPDATE ${S}.document_analyses da SET status = 'failed', error = 'Analysis was interrupted. Run analysis again to retry.'
          FROM ${S}.documents d
@@ -387,6 +407,13 @@ export async function startAnalysis(pool: Pool, caseId: string, me: string, forc
       client = undefined;
       return 'already_running';
     }
+
+    // Release and determination use this same lock, so the claim is stable
+    // from this recheck through completion of the background task.
+    const current = await db.query<LockRow>(`SELECT status, assigned_to FROM ${S}.cases WHERE case_id = $1`, [caseId]);
+    const owner = first(current.rows, `Case ${caseId}`);
+    if (owner.status === 'decided') throw new ConflictError('Case is already decided.');
+    if (owner.assigned_to !== me) throw new ConflictError('Claim the case before analyzing documents.');
 
     const { rows } = await db.query<AnalysisTodoRow>(
       `SELECT d.document_id, d.volume_path, da.status

@@ -24,6 +24,37 @@ const base = (category: CaseFacts['requestedCategory'], evidence: Extraction): C
 });
 
 describe('rules', () => {
+  it('requires explicit inpatient evidence even when the dates overlap', () => {
+    const facts = base('inpatient_hardship', f({
+      doc_type: 'hospital_discharge',
+      person_name: 'Ana Ruiz',
+      admission_date: '2027-01-02',
+      discharge_date: '2027-01-05',
+      inpatient_stay: null,
+    }));
+    expect(evaluateCase(facts).outcome).toBe('manual_review');
+    const evidence = facts.documents[1];
+    if (!evidence) throw new Error('Missing test evidence document');
+    evidence.fields.inpatient_stay = { value: true, confidence: 1, citationIds: [] };
+    expect(evaluateCase(facts).outcome).toBe('approve');
+  });
+
+  it.each(['signature_present', 'person_name', 'requested_exemption'] as const)(
+    'flags low confidence on request form field %s',
+    (field) => {
+      const facts = base('veteran_total_disability', f({
+        doc_type: 'va_benefit_letter',
+        person_name: 'Ana Ruiz',
+        combined_rating_percent: 100,
+      }));
+      expect(evaluateCase(facts).outcome).toBe('approve');
+      const extraction = facts.documents[0]?.fields[field];
+      if (!extraction) throw new Error(`Missing test form field: ${field}`);
+      extraction.confidence = 0.1;
+      expect(evaluateCase(facts).outcome).toBe('manual_review');
+    },
+  );
+
   it('ignores low confidence on fields the category does not use', () => {
     const ev = {
       ...f({ doc_type: 'birth_certificate', person_name: 'Leo Ruiz', person_dob: '2012-01-01', parent_names: 'Ana Ruiz; Juan Ruiz' }),

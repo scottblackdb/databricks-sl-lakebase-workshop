@@ -60,10 +60,12 @@ export function volumeImageUrl(path: string): string {
  */
 export function useApi<T>(load: () => Promise<T>, key: string, pollWhile?: (d: T) => boolean) {
   const [data, setData] = useState<T | null>(null);
+  const [dataKey, setDataKey] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const loadRef = useRef(load);
   const keyRef = useRef(key);
+  const requestId = useRef(0);
   // Keep the latest loader without re-running the effects (runs before them each render).
   useEffect(() => {
     loadRef.current = load;
@@ -72,15 +74,21 @@ export function useApi<T>(load: () => Promise<T>, key: string, pollWhile?: (d: T
 
   // Stable for the component's lifetime; always calls the latest `load`.
   const [reload] = useState(() => async (): Promise<T | null> => {
+    const requestedKey = keyRef.current;
+    const id = ++requestId.current;
+    const isCurrent = () => id === requestId.current && requestedKey === keyRef.current;
     try {
       const d = await loadRef.current();
+      if (!isCurrent()) return null;
       setData(d);
+      setDataKey(requestedKey);
       setError(null);
-      setLoadedKey(keyRef.current);
+      setLoadedKey(requestedKey);
       return d;
     } catch (e) {
+      if (!isCurrent()) return null;
       setError(e instanceof ApiError ? e : new ApiError(String(e), 0));
-      setLoadedKey(keyRef.current);
+      setLoadedKey(requestedKey);
       return null;
     }
   });
@@ -88,17 +96,31 @@ export function useApi<T>(load: () => Promise<T>, key: string, pollWhile?: (d: T
   // Load whenever the key changes.
   useEffect(() => {
     void reload();
+    return () => { requestId.current += 1; };
   }, [key, reload]);
 
   // Poll every 3 s for as long as the current data says so (e.g. analysis running) — however the
   // data got into that state (first load, or an action like "Analyze documents" followed by reload).
-  const polling = data !== null && (pollWhile?.(data) ?? false);
+  const loading = loadedKey !== key;
+  const currentData = dataKey === key ? data : null;
+  const polling = currentData !== null && (pollWhile?.(currentData) ?? false);
   useEffect(() => {
     if (!polling) return undefined;
-    const timer = setInterval(() => void reload(), 3000);
-    return () => clearInterval(timer);
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        void reload().then(() => {
+          if (active) schedule();
+        });
+      }, 3000);
+    };
+    schedule();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [polling, reload]);
 
-  const loading = loadedKey !== key;
-  return { data, error, loading, reload, setData };
+  return { data: currentData, error: loading ? null : error, loading, reload, setData };
 }

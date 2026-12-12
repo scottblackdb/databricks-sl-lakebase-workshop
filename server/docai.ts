@@ -112,11 +112,22 @@ export async function runAnalysis(sqlText: string, timeoutMs = 10 * 60_000): Pro
   if (resp.status?.state !== 'SUCCEEDED') {
     throw new Error(resp.status?.error?.message ?? `Statement ended in state ${resp.status?.state ?? 'unknown'}`);
   }
-  if (resp.result?.nextChunkIndex != null) {
-    // One case's packet fits in a single inline chunk (limit ~25 MB); fail loudly rather than truncate.
-    throw new Error('Analysis result exceeded one result chunk — analyze fewer documents at a time.');
+  if (resp.manifest?.truncated) {
+    throw new Error('The SQL warehouse returned a truncated analysis result.');
   }
-  const rows = (resp.result?.dataArray ?? []).map(([p, pages, elements, parseErrors, extraction]) => ({
+  const data = [...(resp.result?.dataArray ?? [])];
+  let next = resp.result?.nextChunkIndex;
+  while (next != null) {
+    if (!statementId) throw new Error('Cannot fetch analysis result chunks without a statement ID.');
+    if (Date.now() - started > timeoutMs) throw new Error('Timed out retrieving analysis result chunks.');
+    const chunk = await client.statementExecution.getResultData({ statementId, chunkIndex: next });
+    for (const row of chunk.dataArray ?? []) data.push(row);
+    if (chunk.nextChunkIndex != null && chunk.nextChunkIndex <= next) {
+      throw new Error('The SQL warehouse returned an invalid next analysis chunk index.');
+    }
+    next = chunk.nextChunkIndex;
+  }
+  const rows = data.map(([p, pages, elements, parseErrors, extraction]) => ({
     path: (typeof p === 'string' ? p : '').replace(/^dbfs:/, ''),
     pages: parseJson(pages),
     elements: parseJson(elements),

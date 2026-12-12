@@ -167,6 +167,17 @@ export function evaluateCase(facts: CaseFacts): Recommendation {
     checks.push({ id: 'form_present', label: 'Exemption request form', status: 'missing', detail: 'No exemption request form was found in the packet.' });
   } else {
     checks.push({ id: 'form_present', label: 'Exemption request form', status: 'pass', detail: form.fileName, documentId: form.documentId });
+    const low = lowConfidence(form, ['signature_present', 'person_name', 'requested_exemption']);
+    if (low.length) {
+      checks.push({
+        id: 'form_confidence',
+        label: 'Request form extraction confidence',
+        status: 'review',
+        detail: `Low AI confidence on: ${low.join(', ')}. Verify against the document image.`,
+        documentId: form.documentId,
+        fields: low,
+      });
+    }
     const signed = bool(form, 'signature_present');
     checks.push({
       id: 'form_signed',
@@ -437,6 +448,10 @@ function categoryChecks(facts: CaseFacts, ev: CaseDocument, checks: Check[], E: 
     case 'inpatient_hardship': {
       identityCheck(facts, ev, checks);
       const inpatient = bool(ev, 'inpatient_stay');
+      if (inpatient == null) {
+        push({ id: 'inpatient', label: 'Inpatient stay', status: 'review', detail: 'The document does not establish whether the stay was inpatient.', fields: ['inpatient_stay'] });
+        return null;
+      }
       if (inpatient === false) {
         push({ id: 'inpatient', label: 'Inpatient stay', status: 'fail', detail: 'Document describes outpatient or emergency-only care, not an inpatient stay.', fields: ['inpatient_stay'] });
         return null;
