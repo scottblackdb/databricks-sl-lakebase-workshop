@@ -60,11 +60,11 @@ import {
 } from 'lucide-react';
 import { REASON_CODES, type CaseDetail, type DecisionInput, type DocumentView } from '../../../shared/api';
 import { CATEGORY_INFO, docTypeLabel } from '../../../shared/domain/catalog';
-import { EXTRACTION_FIELDS, EXTRACTION_FIELD_NAMES, isExtractionField, type ExtractionFieldName } from '../../../shared/domain/extraction';
+import { EXTRACTION_FIELDS, EXTRACTION_FIELD_NAMES, type ExtractionFieldName } from '../../../shared/domain/extraction';
 import { responseDueDate, RULE_CONSTANTS, type Check } from '../../../shared/domain/rules';
 import { api, ApiError, useApi } from '../lib/api';
 import { AnalysisBadge, CheckIcon, DecisionBadge, OutcomeBadge, StatusBadge } from '../components/badges';
-import { DocumentViewer, type Highlight } from '../components/DocumentViewer';
+import { DocumentViewer } from '../components/DocumentViewer';
 import { AnalysisProgress } from '../components/AnalysisProgress';
 
 type Selection = { documentId: string; fields: ExtractionFieldName[]; label: string } | null;
@@ -86,7 +86,7 @@ function CaseWorkspace({ caseId }: { caseId: string }) {
   const [docTab, setDocTab] = useState<DocTab>('page');
   const [selection, setSelection] = useState<Selection>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<{ message: string; hint?: string } | null>(null);
+  const [actionError, setActionError] = useState<ApiError | null>(null);
   const [sqlOpen, setSqlOpen] = useState(false);
   const [sqlCopied, setSqlCopied] = useState(false);
 
@@ -97,11 +97,7 @@ function CaseWorkspace({ caseId }: { caseId: string }) {
       await fn();
       await reload();
     } catch (e) {
-      if (e instanceof ApiError) {
-        setActionError({ message: e.message, hint: e.hint });
-      } else {
-        setActionError({ message: String(e) });
-      }
+      setActionError(e instanceof ApiError ? e : new ApiError(String(e), 0));
     }
     setBusy(null);
   };
@@ -486,25 +482,6 @@ function DocumentPanel({
   const a = doc.analysis;
   const selectedFields: ExtractionFieldName[] = selection?.documentId === doc.documentId ? selection.fields : [];
 
-  const highlights = ((): Highlight[] => {
-    if (!a) return [];
-    const byId = new Map(a.citations.map((c) => [c.id, c]));
-    const out: Highlight[] = [];
-    const seen = new Set<string>();
-    const fields = selectedFields.length ? selectedFields : EXTRACTION_FIELD_NAMES.filter((f) => a.fields[f]);
-    for (const f of fields) {
-      for (const cid of a.fields[f]?.citationIds ?? []) {
-        for (const b of byId.get(cid)?.bbox ?? []) {
-          const key = `${b.page_id}:${b.coord.join(',')}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          out.push({ pageId: b.page_id, coord: b.coord, label: f, strong: selectedFields.length > 0 });
-        }
-      }
-    }
-    return out;
-  })();
-
   if (a?.status === 'failed') {
     return (
       <div className="space-y-3">
@@ -513,7 +490,7 @@ function DocumentPanel({
           <AlertTitle>Document analysis failed</AlertTitle>
           <AlertDescription>{a.error}</AlertDescription>
         </Alert>
-        <DocumentViewer key={doc.documentId} doc={doc} highlights={[]} />
+        <DocumentViewer key={doc.documentId} doc={doc} />
       </div>
     );
   }
@@ -601,12 +578,8 @@ function DocumentPanel({
         <DocumentViewer
           key={doc.documentId}
           doc={doc}
-          highlights={highlights}
-          onSelectField={(field) => {
-            if (isExtractionField(field)) {
-              onSelect({ documentId: doc.documentId, fields: [field], label: field.replace(/_/g, ' ') });
-            }
-          }}
+          selectedFields={selectedFields}
+          onSelectField={(field) => onSelect({ documentId: doc.documentId, fields: [field], label: field.replace(/_/g, ' ') })}
         />
       </TabsContent>
 
@@ -873,7 +846,6 @@ function DecisionCard({
   const validPeriod = Boolean(exemptionStart && exemptionEnd && exemptionStart <= exemptionEnd);
 
   if (data.status === 'decided') return null;
-  const needsClaim = !data.mine;
 
   const handleDecisionChange = (d: DecisionChoice) => {
     setDecision(d);
@@ -889,7 +861,7 @@ function DecisionCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3.5 text-sm">
-        {needsClaim && !data.assignedTo && (
+        {!data.mine && !data.assignedTo && (
           <Alert>
             <UserCheck className="h-4 w-4" />
             <AlertTitle>Claim this case to analyze documents and record a decision</AlertTitle>
@@ -911,7 +883,7 @@ function DecisionCard({
             onValueChange={(v) => {
               if (isDecisionChoice(v)) handleDecisionChange(v);
             }}
-            disabled={!canWork || needsClaim}
+            disabled={!canWork}
             className="grid w-full grid-cols-3 gap-1.5"
           >
             <ToggleGroupItem
@@ -940,11 +912,7 @@ function DecisionCard({
 
         <div className="space-y-1.5">
           <Label htmlFor="reason-select">Reason code</Label>
-          <Select
-            value={reason}
-            onValueChange={setReason}
-            disabled={!canWork || needsClaim}
-          >
+          <Select value={reason} onValueChange={setReason} disabled={!canWork}>
             <SelectTrigger id="reason-select" className="w-full">
               <SelectValue placeholder="Select a reason code" />
             </SelectTrigger>
@@ -975,7 +943,7 @@ function DecisionCard({
                 : 'Optional context or verification notes for the audit log…'
             }
             rows={3}
-            disabled={!canWork || needsClaim}
+            disabled={!canWork}
           />
         </div>
 
@@ -990,7 +958,7 @@ function DecisionCard({
                 value={exemptionStart}
                 max={exemptionEnd || undefined}
                 onChange={(e) => setExemptionStart(e.target.value)}
-                disabled={!canWork || needsClaim}
+                disabled={!canWork}
                 required
               />
             </div>
@@ -1003,7 +971,7 @@ function DecisionCard({
                 value={exemptionEnd}
                 min={exemptionStart || undefined}
                 onChange={(e) => setExemptionEnd(e.target.value)}
-                disabled={!canWork || needsClaim}
+                disabled={!canWork}
                 required
               />
             </div>
@@ -1025,7 +993,7 @@ function DecisionCard({
 
         <Button
           className="w-full"
-          disabled={!canWork || needsClaim || busy || data.analysisStatus === 'running' || (needsPeriod && !validPeriod) || (decision === 'deny' && notes.trim().length < 5)}
+          disabled={!canWork || busy || data.analysisStatus === 'running' || (needsPeriod && !validPeriod) || (decision === 'deny' && notes.trim().length < 5)}
           onClick={() => onDecide({
             decision,
             reasonCode: reason,

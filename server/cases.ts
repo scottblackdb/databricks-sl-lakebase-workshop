@@ -256,12 +256,23 @@ async function readCase(
 
 // ---------------------------------------------------------------- mutations
 
+async function requireOpenCase(
+  db: { query: Pool['query'] },
+  caseId: string,
+  me: string,
+  opts: { requireClaimed?: string; forUpdate?: boolean } = {},
+): Promise<void> {
+  const sql = `SELECT status, assigned_to FROM ${S}.cases WHERE case_id = $1${opts.forUpdate ? ' FOR UPDATE' : ''}`;
+  const { rows } = await db.query<LockRow>(sql, [caseId]);
+  const { status, assigned_to } = first(rows, `Case ${caseId}`);
+  if (status === 'decided') throw new ConflictError('Case is already decided.');
+  if (assigned_to && assigned_to !== me) throw new ConflictError(`Case is being worked by ${assigned_to}.`);
+  if (opts.requireClaimed && assigned_to !== me) throw new ConflictError(opts.requireClaimed);
+}
+
 export async function claimCase(pool: Pool, caseId: string, me: string): Promise<void> {
   await tx(pool, async (client) => {
-    const r = await client.query<LockRow>(`SELECT status, assigned_to FROM ${S}.cases WHERE case_id = $1 FOR UPDATE`, [caseId]);
-    const { status, assigned_to } = first(r.rows, `Case ${caseId}`);
-    if (status === 'decided') throw new ConflictError('Case is already decided.');
-    if (assigned_to && assigned_to !== me) throw new ConflictError(`Case is being worked by ${assigned_to}.`);
+    await requireOpenCase(client, caseId, me, { forUpdate: true });
     await client.query(
       `UPDATE ${S}.cases SET assigned_to = $2, claimed_at = now(), status = 'in_review', updated_at = now() WHERE case_id = $1`,
       [caseId, me],
@@ -286,14 +297,10 @@ export async function releaseCase(pool: Pool, caseId: string, me: string): Promi
 export async function recordDecision(pool: Pool, caseId: string, me: string, input: DecisionInput): Promise<DecisionRecord> {
   return tx(pool, async (client) => {
     await requireIdleAnalysis(client, caseId);
-    const r = await client.query<LockRow>(`SELECT status, assigned_to FROM ${S}.cases WHERE case_id = $1 FOR UPDATE`, [caseId]);
-    const lock = first(r.rows, `Case ${caseId}`);
-    if (lock.status === 'decided') throw new ConflictError('Case is already decided.');
-    if (lock.assigned_to !== me) {
-      throw new ConflictError(
-        lock.assigned_to ? `Case is being worked by ${lock.assigned_to}.` : 'Claim the case before recording a decision.',
-      );
-    }
+    await requireOpenCase(client, caseId, me, {
+      forUpdate: true,
+      requireClaimed: 'Claim the case before recording a decision.',
+    });
     const detail = await readCase(client, caseId, me);
     const rec = detail.recommendation;
     const aiRec = rec?.outcome ?? null;
@@ -379,14 +386,6 @@ async function recoverInterruptedAnalysis(pool: Pool, caseId: string): Promise<v
 
 /** Start (or reuse) background analysis of a case's documents. */
 export async function startAnalysis(pool: Pool, caseId: string, me: string, force: boolean): Promise<'started' | 'already_running' | 'up_to_date'> {
-  const c = await pool.query<LockRow>(`SELECT status, assigned_to FROM ${S}.cases WHERE case_id = $1`, [caseId]);
-  const lock = first(c.rows, `Case ${caseId}`);
-  if (lock.status === 'decided') throw new ConflictError('Case is already decided.');
-  if (lock.assigned_to !== me) {
-    throw new ConflictError(
-      lock.assigned_to ? `Case is being worked by ${lock.assigned_to}.` : 'Claim the case before analyzing documents.',
-    );
-  }
   if (running.has(caseId)) return 'already_running';
   running.add(caseId);
   let client: PoolClient | undefined;
@@ -409,11 +408,10 @@ export async function startAnalysis(pool: Pool, caseId: string, me: string, forc
     }
 
     // Release and determination use this same lock, so the claim is stable
-    // from this recheck through completion of the background task.
-    const current = await db.query<LockRow>(`SELECT status, assigned_to FROM ${S}.cases WHERE case_id = $1`, [caseId]);
-    const owner = first(current.rows, `Case ${caseId}`);
-    if (owner.status === 'decided') throw new ConflictError('Case is already decided.');
-    if (owner.assigned_to !== me) throw new ConflictError('Claim the case before analyzing documents.');
+    // from this check through completion of the background task.
+    await requireOpenCase(db, caseId, me, {
+      requireClaimed: 'Claim the case before analyzing documents.',
+    });
 
     const { rows } = await db.query<AnalysisTodoRow>(
       `SELECT d.document_id, d.volume_path, da.status
@@ -431,14 +429,13 @@ export async function startAnalysis(pool: Pool, caseId: string, me: string, forc
       imageOutputPath,
     );
     await inTransaction(db, async () => {
-      for (const r of todo) {
-        await db.query(
-          `INSERT INTO ${S}.document_analyses (document_id, status, analyzed_by, sql_text, analyzed_at)
-           VALUES ($1, 'running', $2, $3, now())
-           ON CONFLICT (document_id) DO UPDATE SET status = 'running', error = NULL, analyzed_by = $2, sql_text = $3, analyzed_at = now()`,
-          [r.document_id, me, sqlText],
-        );
-      }
+      await db.query(
+        `INSERT INTO ${S}.document_analyses (document_id, status, analyzed_by, sql_text, analyzed_at)
+         SELECT unnest($1::text[]), 'running', $2, $3, now()
+         ON CONFLICT (document_id) DO UPDATE
+           SET status = 'running', error = NULL, analyzed_by = $2, sql_text = $3, analyzed_at = now()`,
+        [todo.map((r) => r.document_id), me, sqlText],
+      );
       await audit(db, caseId, me, 'analysis_started', { documents: todo.length, force });
     });
 

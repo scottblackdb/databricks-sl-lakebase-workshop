@@ -4,19 +4,58 @@ import type { AnalysisStatus, CaseStatus } from '../../../shared/api';
 import type { CheckStatus, Outcome } from '../../../shared/domain/rules';
 import { OUTCOME_LABELS } from '../../../shared/domain/rules';
 
-const OUTCOME_STYLE: Record<Outcome, { cls: string; Icon: typeof CheckCircle2 }> = {
-  approve: { cls: 'bg-success text-success-foreground', Icon: CheckCircle2 },
-  deny: { cls: 'bg-destructive text-destructive-foreground', Icon: XCircle },
-  request_info: { cls: 'bg-warning text-warning-foreground', Icon: AlertTriangle },
-  manual_review: { cls: 'bg-secondary text-secondary-foreground border border-border', Icon: HelpCircle },
+const OUTCOME_CONFIG: Record<
+  Outcome,
+  { solidCls: string; outlineCls: string; decisionLabel: string; Icon: typeof CheckCircle2 }
+> = {
+  approve: {
+    solidCls: 'bg-success text-success-foreground',
+    outlineCls: 'border-success/50 bg-success/10 text-foreground',
+    decisionLabel: 'Approved',
+    Icon: CheckCircle2,
+  },
+  deny: {
+    solidCls: 'bg-destructive text-destructive-foreground',
+    outlineCls: 'border-destructive/50 bg-destructive/10 text-destructive',
+    decisionLabel: 'Denied',
+    Icon: XCircle,
+  },
+  request_info: {
+    solidCls: 'bg-warning text-warning-foreground',
+    outlineCls: 'border-warning bg-warning/15 text-foreground',
+    decisionLabel: 'Info requested',
+    Icon: FileCheck2,
+  },
+  manual_review: {
+    solidCls: 'bg-secondary text-secondary-foreground border border-border',
+    outlineCls: 'border-border bg-secondary text-secondary-foreground',
+    decisionLabel: 'Manual review',
+    Icon: HelpCircle,
+  },
 };
 
+function isOutcome(v: string): v is Outcome {
+  return Object.prototype.hasOwnProperty.call(OUTCOME_CONFIG, v);
+}
+
 export function OutcomeBadge({ outcome }: { outcome: Outcome }) {
-  const { cls, Icon } = OUTCOME_STYLE[outcome];
+  const { solidCls, Icon } = OUTCOME_CONFIG[outcome];
   return (
-    <Badge className={`gap-1.5 ${cls}`}>
+    <Badge className={`gap-1.5 ${solidCls}`}>
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       {OUTCOME_LABELS[outcome]}
+    </Badge>
+  );
+}
+
+export function DecisionBadge({ decision }: { decision: string | null }) {
+  if (!decision) return null;
+  if (!isOutcome(decision)) return <Badge variant="outline">{decision}</Badge>;
+  const { outlineCls, decisionLabel, Icon } = OUTCOME_CONFIG[decision];
+  return (
+    <Badge variant="outline" className={`gap-1 font-normal ${outlineCls}`}>
+      <Icon className={`h-3 w-3 shrink-0 ${decision === 'approve' ? 'text-success' : ''}`} aria-hidden="true" />
+      {decisionLabel}
     </Badge>
   );
 }
@@ -71,27 +110,6 @@ export function AnalysisBadge({ status, docCount }: { status: AnalysisStatus; do
     <Badge variant="outline" className={`gap-1.5 font-normal ${cfg.cls}`} title={`Document analysis status: ${cfg.label}`}>
       <Icon className={`h-3 w-3 shrink-0 ${cfg.spin ? 'animate-spin' : ''} ${status === 'complete' ? 'text-success' : ''}`} aria-hidden="true" />
       <span>{docCount !== undefined ? `${docCount} doc${docCount === 1 ? '' : 's'} · ${cfg.label}` : cfg.label}</span>
-    </Badge>
-  );
-}
-
-const DECISION_CONFIG: Record<string, { label: string; cls: string; Icon: typeof CheckCircle2 }> = {
-  approve: { label: 'Approved', cls: 'border-success/50 bg-success/10 text-foreground', Icon: CheckCircle2 },
-  deny: { label: 'Denied', cls: 'border-destructive/50 bg-destructive/10 text-destructive', Icon: XCircle },
-  request_info: { label: 'Info requested', cls: 'border-warning bg-warning/15 text-foreground', Icon: FileCheck2 },
-};
-
-export function DecisionBadge({ decision }: { decision: string | null }) {
-  if (!decision) return null;
-  const cfg = DECISION_CONFIG[decision];
-  if (!cfg) {
-    return <Badge variant="outline">{decision}</Badge>;
-  }
-  const { Icon } = cfg;
-  return (
-    <Badge variant="outline" className={`gap-1 font-normal ${cfg.cls}`}>
-      <Icon className={`h-3 w-3 shrink-0 ${decision === 'approve' ? 'text-success' : ''}`} aria-hidden="true" />
-      {cfg.label}
     </Badge>
   );
 }

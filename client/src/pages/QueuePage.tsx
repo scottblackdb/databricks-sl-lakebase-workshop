@@ -71,21 +71,6 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
 ];
 
-function applyTabFilter(rows: CaseSummary[], f: Filter) {
-  switch (f) {
-    case 'open':
-      return rows.filter((r) => r.status !== 'decided');
-    case 'mine':
-      return rows.filter((r) => r.mine);
-    case 'decided':
-      return rows.filter((r) => r.status === 'decided');
-    case 'training':
-      return rows.filter((r) => r.caseSet === 'training');
-    default:
-      return rows;
-  }
-}
-
 function isFilter(v: string): v is Filter {
   return FILTERS.some((f) => f.key === v);
 }
@@ -129,31 +114,23 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
     void executeLoadTraining();
   };
 
-  const allCases = data ?? [];
-  const openCases = allCases.filter((r) => r.status !== 'decided');
-  const unassignedOpen = openCases.filter((r) => !r.assignedTo).length;
-  const myOpen = openCases.filter((r) => r.mine).length;
-  const myTotal = allCases.filter((r) => r.mine).length;
-  const aiReadyOpen = openCases.filter((r) => r.analysisStatus === 'complete').length;
-  const decidedCases = allCases.filter((r) => r.status === 'decided');
-  const approvedCount = decidedCases.filter((r) => r.lastDecision === 'approve').length;
-  const deniedCount = decidedCases.filter((r) => r.lastDecision === 'deny').length;
-  const stats = {
-    total: allCases.length,
-    openCount: openCases.length,
-    unassignedOpen,
-    myOpen,
-    myTotal,
-    aiReadyOpen,
-    aiReadyPct: openCases.length > 0 ? Math.round((aiReadyOpen / openCases.length) * 100) : 0,
-    decidedCount: decidedCases.length,
-    approvedCount,
-    deniedCount,
+  const allCases: CaseSummary[] = data ?? [];
+  const buckets: Record<Filter, CaseSummary[]> = {
+    open: allCases.filter((r) => r.status !== 'decided'),
+    mine: allCases.filter((r) => r.mine),
+    decided: allCases.filter((r) => r.status === 'decided'),
+    training: allCases.filter((r) => r.caseSet === 'training'),
+    all: allCases,
   };
+  const unassignedOpen = buckets.open.filter((r) => !r.assignedTo).length;
+  const myOpen = buckets.open.filter((r) => r.mine).length;
+  const aiReadyOpen = buckets.open.filter((r) => r.analysisStatus === 'complete').length;
+  const approvedCount = buckets.decided.filter((r) => r.lastDecision === 'approve').length;
+  const deniedCount = buckets.decided.filter((r) => r.lastDecision === 'deny').length;
+  const aiReadyPct = buckets.open.length > 0 ? Math.round((aiReadyOpen / buckets.open.length) * 100) : 0;
 
-  const tabRows = applyTabFilter(allCases, filter);
   const query = search.trim().toLowerCase();
-  const rows = tabRows.filter((r) => {
+  const rows = buckets[filter].filter((r) => {
     if (categoryFilter !== 'all' && r.requestedCategory !== categoryFilter) return false;
     if (!query) return true;
     const catLabel = CATEGORY_INFO[r.requestedCategory]?.label.toLowerCase() ?? '';
@@ -175,9 +152,9 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
         <KpiSummaryCard
           loading={loading && !data}
           title="Open exemption queue"
-          value={String(stats.openCount)}
+          value={String(buckets.open.length)}
           unit="cases pending decision"
-          detail={`${stats.unassignedOpen} unassigned · ${stats.openCount - stats.unassignedOpen} in review`}
+          detail={`${unassignedOpen} unassigned · ${buckets.open.length - unassignedOpen} in review`}
           provenance={`Lakebase · ${branchName}`}
           icon={<Inbox className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
           active={filter === 'open'}
@@ -186,9 +163,9 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
         <KpiSummaryCard
           loading={loading && !data}
           title="Assigned to you"
-          value={String(stats.myOpen)}
+          value={String(myOpen)}
           unit="active in your queue"
-          detail={`${stats.myTotal} total claimed by you`}
+          detail={`${buckets.mine.length} total claimed by you`}
           provenance={health?.user ? `Caseworker · ${health.user}` : 'Current session'}
           icon={<UserCheck className="h-4 w-4 text-primary" aria-hidden="true" />}
           active={filter === 'mine'}
@@ -197,8 +174,8 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
         <KpiSummaryCard
           loading={loading && !data}
           title="AI document analysis"
-          value={`${stats.aiReadyOpen} / ${stats.openCount}`}
-          unit={`open cases analyzed (${stats.aiReadyPct}%)`}
+          value={`${aiReadyOpen} / ${buckets.open.length}`}
+          unit={`open cases analyzed (${aiReadyPct}%)`}
           detail="Parsed & extracted with citations"
           provenance={health?.warehouseConfigured ? 'SQL Warehouse · ai_extract' : 'Warehouse unconfigured'}
           icon={<Sparkles className="h-4 w-4 text-success" aria-hidden="true" />}
@@ -206,9 +183,9 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
         <KpiSummaryCard
           loading={loading && !data}
           title="Decided cases"
-          value={String(stats.decidedCount)}
-          unit={`of ${stats.total} total cases`}
-          detail={`${stats.approvedCount} approved · ${stats.deniedCount} denied`}
+          value={String(buckets.decided.length)}
+          unit={`of ${allCases.length} total cases`}
+          detail={`${approvedCount} approved · ${deniedCount} denied`}
           provenance={`Audit log · ${branchName}`}
           icon={<CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />}
           active={filter === 'decided'}
@@ -281,17 +258,14 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
               }}
             >
               <TabsList className="flex-wrap h-auto">
-                {FILTERS.map((f) => {
-                  const count = applyTabFilter(allCases, f.key).length;
-                  return (
-                    <TabsTrigger key={f.key} value={f.key} className="gap-1.5">
-                      <span>{f.label}</span>
-                      <Badge variant={filter === f.key ? 'secondary' : 'outline'} className="h-5 px-1.5 text-[11px] tabular-nums">
-                        {count}
-                      </Badge>
-                    </TabsTrigger>
-                  );
-                })}
+                {FILTERS.map((f) => (
+                  <TabsTrigger key={f.key} value={f.key} className="gap-1.5">
+                    <span>{f.label}</span>
+                    <Badge variant={filter === f.key ? 'secondary' : 'outline'} className="h-5 px-1.5 text-[11px] tabular-nums">
+                      {buckets[f.key].length}
+                    </Badge>
+                  </TabsTrigger>
+                ))}
               </TabsList>
             </Tabs>
 

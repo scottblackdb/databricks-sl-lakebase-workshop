@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Skeleton } from '@databricks/appkit-ui/react';
 import { AlertCircle, ExternalLink, Eye, FileText, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
-import type { DocumentView } from '../../../shared/api';
+import type { DocumentAnalysis, DocumentView } from '../../../shared/api';
+import { EXTRACTION_FIELD_NAMES, isExtractionField, type ExtractionFieldName } from '../../../shared/domain/extraction';
 import { documentFileUrl, volumeImageUrl } from '../lib/api';
 
 /** A box to draw on a page, in the page image's pixel coordinates. */
-export interface Highlight {
+interface Highlight {
   pageId: number;
   coord: [number, number, number, number];
   label: string;
@@ -16,6 +17,25 @@ function formatFieldLabel(field: string): string {
   return field.replace(/_/g, ' ');
 }
 
+function buildHighlights(analysis: DocumentAnalysis | null, selectedFields: ExtractionFieldName[]): Highlight[] {
+  if (!analysis || analysis.status !== 'succeeded') return [];
+  const byId = new Map(analysis.citations.map((c) => [c.id, c]));
+  const out: Highlight[] = [];
+  const seen = new Set<string>();
+  const fields = selectedFields.length ? selectedFields : EXTRACTION_FIELD_NAMES.filter((f) => analysis.fields[f]);
+  for (const f of fields) {
+    for (const cid of analysis.fields[f]?.citationIds ?? []) {
+      for (const b of byId.get(cid)?.bbox ?? []) {
+        const key = `${b.page_id}:${b.coord.join(',')}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ pageId: b.page_id, coord: b.coord, label: f, strong: selectedFields.length > 0 });
+      }
+    }
+  }
+  return out;
+}
+
 /**
  * Renders the page images ai_parse_document saved to the volume, with
  * ai_extract citation bounding boxes drawn on top. Coordinates are pixels in
@@ -23,14 +43,15 @@ function formatFieldLabel(field: string): string {
  */
 export function DocumentViewer({
   doc,
-  highlights,
+  selectedFields = [],
   onSelectField,
 }: {
   doc: DocumentView;
-  highlights: Highlight[];
-  onSelectField?: (field: string) => void;
+  selectedFields?: ExtractionFieldName[];
+  onSelectField?: (field: ExtractionFieldName) => void;
 }) {
   const pages = doc.analysis?.status === 'succeeded' ? (doc.analysis.pages ?? []) : [];
+  const highlights = buildHighlights(doc.analysis, selectedFields);
   const [showOriginal, setShowOriginal] = useState(false);
   const [zoom, setZoom] = useState<100 | 125 | 150>(100);
   const rawUrl = documentFileUrl(doc.documentId);
@@ -125,7 +146,9 @@ export function DocumentViewer({
             uri={p.image_uri}
             zoom={zoom}
             highlights={highlights.filter((h) => h.pageId === p.id)}
-            onSelectField={onSelectField}
+            onSelectField={(f) => {
+              if (isExtractionField(f)) onSelectField?.(f);
+            }}
           />
         ))}
       </div>
