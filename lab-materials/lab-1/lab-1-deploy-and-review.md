@@ -110,8 +110,11 @@ claim only your own.
     **Show AI-highlighted pages** to see the box.)
 20. In **Record determination**, choose a **Decision outcome** (**Approve**, **Request info**, or
     **Deny**), a **Reason code**, and optional **Caseworker notes** — notes are **required for a
-    denial** (at least 5 characters). If your choice differs from the AI's recommendation, an
-    **Override of AI recommendation** notice appears. Click **Record approval** / **Record info
+    denial** (at least 5 characters). When you **Approve**, the exemption period comes from the
+    recommendation (**Recommended exemption window: … → …**). If there isn't one — for example the
+    AI said *Needs caseworker review* or *Deny* — enter an **Exemption start date** and **Exemption
+    end date** yourself (the end can't be before the start). If your choice differs from the AI's
+    recommendation, an **Override of AI recommendation** notice appears. Click **Record approval** / **Record info
     request** / **Record denial**. Your decision, the AI recommendation, whether you overrode it, and
     an audit entry are written to Lakebase in one transaction.
 
@@ -147,6 +150,8 @@ claim only your own.
 | **Case currently claimed by …** | Someone else claimed it — pick another case (you can still view it) |
 | **Analyze documents** is greyed out | Claim the case first |
 | **Record denial** is greyed out | Add at least 5 characters of **Caseworker notes** |
+| **Record approval** is greyed out | Enter an **Exemption start date** and **Exemption end date** (end on or after start) |
+| "Claim the case before recording a decision." | Click **Claim case** first — decisions can only be recorded on a case assigned to you |
 | Analysis fails with a volume error | Ask the instructor to confirm the packets were uploaded and the volume permission is **Can read and write** |
 | Analysis takes > 2 minutes | The serverless warehouse may be starting; the bar keeps waiting and the page updates by itself |
 | **Document analysis failed** | Click **Re-analyze documents**; if it fails again, tell the instructor |
