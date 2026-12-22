@@ -5,6 +5,7 @@ import type { Recommendation } from './domain/rules';
 
 export type CaseStatus = 'new' | 'in_review' | 'info_requested' | 'decided';
 export type CaseSet = 'production' | 'training' | 'history';
+export type CaseQueue = 'open' | 'mine' | 'decided' | 'training' | 'all';
 export type AnalysisStatus = 'not_started' | 'running' | 'partial' | 'complete';
 
 export interface CaseSummary {
@@ -21,6 +22,26 @@ export interface CaseSummary {
   documentCount: number;
   analysisStatus: AnalysisStatus;
   lastDecision: string | null;
+}
+
+export interface CaseListCounts extends Record<CaseQueue, number> {
+  unassignedOpen: number;
+  myOpen: number;
+  aiReadyOpen: number;
+  approved: number;
+  denied: number;
+}
+
+export interface CaseListResponse {
+  items: CaseSummary[];
+  /** Number of cases matching the queue, search, and category filters. */
+  total: number;
+  /** Actual page returned (the server clamps out-of-range requests to the last page). */
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  /** Unfiltered queue totals used by KPI cards and filter badges. */
+  counts: CaseListCounts;
 }
 
 export interface ParsedElement {

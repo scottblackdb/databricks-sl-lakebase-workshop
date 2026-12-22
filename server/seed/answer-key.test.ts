@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXTRACTION_FIELD_NAMES, type Extraction } from '../../shared/domain/extraction';
+import { EXEMPTION_CATEGORIES } from '../../shared/domain/catalog';
 import { evaluateCase, type CaseFacts } from '../../shared/domain/rules';
 import { z } from 'zod';
 import { SeedCaseSchema } from '../db/seed';
@@ -56,9 +57,11 @@ describe('synthetic packet answer key', () => {
     const caseIds = cases.map((testCase) => testCase.caseId);
     const applicantIds = cases.map((testCase) => testCase.applicant.applicantId);
     const documentIds = cases.flatMap((testCase) => testCase.documents.map((document) => document.documentId));
+    const medicaidIds = cases.map((testCase) => testCase.applicant.medicaidId);
     expect(new Set(caseIds).size).toBe(caseIds.length);
     expect(new Set(applicantIds).size).toBe(applicantIds.length);
     expect(new Set(documentIds).size).toBe(documentIds.length);
+    expect(new Set(medicaidIds).size).toBe(medicaidIds.length);
   });
 
   it('uses only fields declared by the union extraction schema', () => {
@@ -75,9 +78,17 @@ describe('synthetic packet answer key', () => {
   it('covers the requested set sizes and scanned-document counts', () => {
     const production = cases.filter((testCase) => testCase.set === 'production');
     const training = cases.filter((testCase) => testCase.set === 'training');
-    expect(production).toHaveLength(36);
+    expect(production).toHaveLength(150);
     expect(training).toHaveLength(12);
-    expect(production.flatMap((testCase) => testCase.documents).filter((document) => document.fileName.endsWith('.png'))).toHaveLength(3);
-    expect(training.flatMap((testCase) => testCase.documents).filter((document) => document.fileName.endsWith('.png'))).toHaveLength(3);
+    expect(new Set(production.map((testCase) => testCase.requestedCategory))).toEqual(new Set(EXEMPTION_CATEGORIES));
+    expect(new Set(production.map((testCase) => testCase.expected.outcome))).toEqual(
+      new Set(['approve', 'deny', 'request_info', 'manual_review']),
+    );
+    expect(
+      production.flatMap((testCase) => testCase.documents).filter((document) => document.fileName.endsWith('.png')),
+    ).toHaveLength(3);
+    expect(
+      training.flatMap((testCase) => testCase.documents).filter((document) => document.fileName.endsWith('.png')),
+    ).toHaveLength(3);
   });
 });

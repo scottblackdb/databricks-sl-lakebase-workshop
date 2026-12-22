@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import type { CaseDetail, CaseSummary, DecisionInput, DecisionRecord, HealthInfo } from '../../../shared/api';
+import type {
+  CaseDetail,
+  CaseListResponse,
+  CaseQueue,
+  DecisionInput,
+  DecisionRecord,
+  HealthInfo,
+} from '../../../shared/api';
+import type { ExemptionCategory } from '../../../shared/domain/catalog';
 
 export class ApiError extends Error {
   status: number;
@@ -34,13 +42,28 @@ const ErrorBody = z.object({ error: z.string().optional(), hint: z.string().opti
 
 export const api = {
   health: () => request<HealthInfo>('GET', '/api/health'),
-  cases: (set?: string) => request<CaseSummary[]>('GET', `/api/cases${set ? `?set=${set}` : ''}`),
+  cases: (params: {
+    queue: CaseQueue;
+    search: string;
+    category: ExemptionCategory | 'all';
+    page: number;
+    pageSize: number;
+  }) => {
+    const query = new URLSearchParams({
+      queue: params.queue,
+      search: params.search,
+      category: params.category,
+      page: String(params.page),
+      pageSize: String(params.pageSize),
+    });
+    return request<CaseListResponse>('GET', `/api/cases?${query.toString()}`);
+  },
   case: (id: string) => request<CaseDetail>('GET', `/api/cases/${id}`),
   claim: (id: string) => request<CaseDetail>('POST', `/api/cases/${id}/claim`),
   release: (id: string) => request<{ ok: boolean }>('POST', `/api/cases/${id}/release`),
-  analyze: (id: string, force = false) => request<{ result: string }>('POST', `/api/cases/${id}/analyze${force ? '?force=true' : ''}`),
-  decide: (id: string, body: DecisionInput) =>
-    request<DecisionRecord>('POST', `/api/cases/${id}/decision`, body),
+  analyze: (id: string, force = false) =>
+    request<{ result: string }>('POST', `/api/cases/${id}/analyze${force ? '?force=true' : ''}`),
+  decide: (id: string, body: DecisionInput) => request<DecisionRecord>('POST', `/api/cases/${id}/decision`, body),
   loadTraining: () => request<{ inserted: number; total: number }>('POST', '/api/training-cases'),
 };
 
@@ -96,7 +119,9 @@ export function useApi<T>(load: () => Promise<T>, key: string, pollWhile?: (d: T
   // Load whenever the key changes.
   useEffect(() => {
     void reload();
-    return () => { requestId.current += 1; };
+    return () => {
+      requestId.current += 1;
+    };
   }, [key, reload]);
 
   // Poll every 3 s for as long as the current data says so (e.g. analysis running) — however the

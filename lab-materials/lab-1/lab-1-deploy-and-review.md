@@ -1,24 +1,17 @@
-# Lab 1 — Deploy the Caseworker Workbench and Review Exemption Requests
+# Lab 1 — Deploy **Caseworker Workbench** and Review Exemption Requests
 
-**Time:** ~65 minutes · **You need:** a browser and your workspace login
+<!-- Steps are numbered continuously (1–24) across Parts A–D, so ordered-list prefix checks don't apply. -->
+<!-- markdownlint-disable MD029 -->
 
-## Your role
+**Time:** ~60 minutes · **You need:** a browser and your workspace login
+
+## Story
 
 You're a caseworker in the (fictional) Riverton Department of Health & Human Services. Beginning
 **January 2027**, H.R. 1 §71119 requires Medicaid expansion adults aged 19–64 to show **80 hours a
 month** of work, community service, a work program, or school — unless they qualify for an
-exemption. Applicants who believe they're exempt send in documents. Your job: review each request,
+exemption. Applicants who believe they're exempt send in documents. Your job: review each case (exemption request),
 check the evidence, and decide.
-
-The workbench does the reading for you. It uses two Databricks SQL AI functions:
-
-| Function | What it does here |
-|---|---|
-| `ai_parse_document` | Turns each PDF or scanned image into structured elements (text, titles, signatures) with page coordinates, and saves page images |
-| `ai_extract` | Pulls the facts the rules need (names, dates, ratings, signatures…) from the parsed document, with a **citation** (where on the page) and a **confidence score** for each value |
-
-The app then applies the **exemption rules built into the app** and recommends approve, deny,
-request information, or manual review. **The AI recommends; you decide.**
 
 ## Goals
 
@@ -29,7 +22,7 @@ request information, or manual review. **The AI recommends; you decide.**
 
 ---
 
-## Part A — Create your app (≈10 min)
+## Part A — Create your app
 
 1. In the left sidebar, click **Compute → Apps** (or **+ New → App**).
 2. Click **Create app**, then choose **Create a custom app**.
@@ -41,7 +34,7 @@ request information, or manual review. **The AI recommends; you decide.**
    The **resource key** must match exactly — the app looks them up by key.
 
    | Resource type | Select | Permission | Resource key |
-   |---|---|---|---|
+   | --- | --- | --- | --- |
    | **SQL warehouse** | the warehouse your instructor names (serverless) | Can use | `sql-warehouse` |
    | **Lakebase** (Postgres) | Project **Exemptions** → Branch **production** → Database **databricks_postgres** | Can connect and create | `postgres` |
    | **Unity Catalog volume** | `main.default.exemption_packets` | Can read and write | `files` |
@@ -54,7 +47,7 @@ Deployment installs packages and builds the app — **about 5–7 minutes**. Rea
 
 > ✅ **Checkpoint:** the app status shows **Running**.
 
-## Part B — "Why can't my app see the database?" (≈10 min)
+## Part B — "Why can't my app see the database?"
 
 8. Open your app's URL. You should see a red banner: **The app can't use its Lakebase database yet.**
    *This is expected.*
@@ -71,16 +64,28 @@ Deployment installs packages and builds the app — **about 5–7 minutes**. Rea
 12. Return to your app and wait up to 30 seconds — the app retries the database automatically and the
     banner disappears. (If it doesn't, click **Deploy** again.)
 
-> ✅ **Checkpoint:** the header shows **Lakebase: production** and the queue lists ~36 requests.
+> ✅ **Checkpoint:** the header shows **Lakebase: production** and the queue counts 150 production requests.
 
-## Part C — Review your first request (≈20 min)
+## Part C — Review your first request
 
-Your instructor will assign you a warm-up case. Everyone shares the same **production** queue, so
-claim only your own.
+Everyone shares the same **production** queue, so
+claim only a case that has not been claimed by someone else.
+
+To assist you in reviewing exemption documents the app uses two Databricks SQL AI functions:
+
+| Function | What it does here |
+| --- | --- |
+| `ai_parse_document` | Turns each PDF or scanned image into structured elements (text, titles, signatures) with page coordinates, and saves page images |
+| `ai_extract` | Pulls required information (names, dates, ratings, signatures…) from the parsed document, with a **citation** (where on the page) and a **confidence score** for each value |
+
+The app then applies the **exemption rules built into the app** and recommends approve, deny,
+request information, or manual review. **The AI recommends; you decide.**
 
 13. **Find your case.** The queue has tabs (**Open**, **My cases**, **Decided**, **Training**, **All**,
     each with a count), a **Search case, applicant, county…** box, and an **All exemption categories**
-    filter (**Reset filters** clears them). Search for your case (e.g. **EX-27-0001**) and open it.
+    filter (**Reset filters** clears them). Use **Rows per page**, **Previous**, and **Next** below the
+    table to browse; the indicator shows the current page and total matching cases. Search for your case
+    (e.g. **EX-27-0001**) and open it.
 14. **Read the documents first.** The applicant's documents open right away under **Applicant
     documents** — before any AI runs. What is being requested, and does the evidence support it?
     Use **Zoom in** / **Zoom out**, or **Open raw** to open the file in a new tab.
@@ -121,7 +126,7 @@ claim only your own.
 > ✅ **Checkpoint:** an approval or denial shows **Decided**; a **Request info** shows **Info requested**
 > and stays assigned to you. Your entry appears under **Case history & audit log**.
 
-## Part D — Work the queue (≈20 min)
+## Part D — Work the queue
 
 21. Go back to the queue and claim 2–3 more open cases. Some are clean; some have a problem
     planted in them. For each one, find the problem *before* reading the recommendation:
@@ -137,14 +142,14 @@ claim only your own.
 
 ## Discussion
 
-- Why does the app show *where* each value came from instead of just the value?
-- Which decisions should **never** be automated? (Hint: denials.)
-- What would change if the rules live in the app vs. in SQL vs. in a policy engine?
+If the app was not using Databricks what cloud services would be needed?
+
+    List the cloud services needed to store the document files, database, application tier, AI models and secret management.
 
 ## Need help?
 
 | Symptom | Fix |
-|---|---|
+| --- | --- |
 | Deploy fails right away | Check the three resource **keys** are exactly `sql-warehouse`, `postgres`, `files` |
 | Red database banner after the grant | Confirm you granted the **app's** service principal (not yourself) on branch **production**; click **Deploy** again |
 | **Case currently claimed by …** | Someone else claimed it — pick another case (you can still view it) |
@@ -156,4 +161,8 @@ claim only your own.
 | Analysis takes > 2 minutes | The serverless warehouse may be starting; the bar keeps waiting and the page updates by itself |
 | **Document analysis failed** | Click **Re-analyze documents**; if it fails again, tell the instructor |
 
-**Next:** Lab 2 (instructor demo) streams your decisions into the lakehouse.
+## Recap
+
+- You deployed the app with Lakebase, a SQL warehouse and a Unity Catalog volume.
+- You granted the app's service principal access and reviewed document evidence, AI findings and SQL provenance.
+- You claimed cases, recorded decisions and verified their case history and audit entries.

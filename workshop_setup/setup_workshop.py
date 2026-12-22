@@ -130,8 +130,13 @@ def ensure_project(cfg: Cfg):
     if exists(cfg, 'postgres', 'get-project', f'projects/{cfg.project}'):
         log(f'Lakebase project {cfg.project} exists')
     else:
-        log(f'Creating Lakebase project {cfg.project} (Postgres 19)')
-        cli(cfg, 'postgres', 'create-project', cfg.project, '--json', json.dumps({'spec': {'display_name': 'Exemptions', 'pg_version': 19}}))
+        log(f'Creating Lakebase project {cfg.project} (Postgres 19, computes auto-suspend after 5 min idle)')
+        cli(cfg, 'postgres', 'create-project', cfg.project, '--json', json.dumps({'spec': {
+            'display_name': 'Exemptions',
+            'pg_version': 19,
+            # Project default: every compute (production + student branches) scales to zero after 5 idle minutes.
+            'default_endpoint_settings': {'suspend_timeout_duration': '300s'},
+        }}))
     if not cfg.grants:
         return
     log(f'Granting {cfg.students_group} CAN_MANAGE on the project (lab convenience: branches + roles)')

@@ -74,6 +74,7 @@ export function packetVolumeRoot(): string {
 
 /** Insert seed cases for one set. Idempotent: existing rows are left untouched. Returns rows inserted. */
 export async function insertCases(client: PoolClient, cases: SeedCase[]): Promise<number> {
+  if (!cases.length) return 0;
   const root = packetVolumeRoot();
   let inserted = 0;
   for (const c of cases) {

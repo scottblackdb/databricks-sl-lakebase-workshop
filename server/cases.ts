@@ -1,10 +1,23 @@
 import { z } from 'zod';
 import type { LakebasePool as Pool } from '@databricks/appkit';
 import type { PoolClient } from 'pg';
-import type { ExemptionCategory } from '../shared/domain/catalog';
+import { CATEGORY_INFO, EXEMPTION_CATEGORIES, type ExemptionCategory } from '../shared/domain/catalog';
 import { normalizeExtraction, type BBoxCitation, type Extraction } from '../shared/domain/extraction';
 import { evaluateCase, type CaseFacts, type Recommendation } from '../shared/domain/rules';
-import type { AnalysisStatus, CaseDetail, CaseSummary, DecisionInput, DecisionRecord, DocumentAnalysis, DocumentView, ParsedElement } from '../shared/api';
+import type {
+  AnalysisStatus,
+  CaseDetail,
+  CaseListResponse,
+  CaseQueue,
+  CaseSet,
+  CaseStatus,
+  CaseSummary,
+  DecisionInput,
+  DecisionRecord,
+  DocumentAnalysis,
+  DocumentView,
+  ParsedElement,
+} from '../shared/api';
 import { SCHEMA } from './db/schema';
 import { packetVolumeRoot } from './db/seed';
 import { buildAnalysisSql, runAnalysis } from './docai';
@@ -105,50 +118,167 @@ export function first<T>(rows: T[], what: string): T {
 
 // ---------------------------------------------------------------- queries
 
-export async function listCases(pool: Pool, opts: { set?: string; status?: string; me: string }): Promise<CaseSummary[]> {
-  const params: unknown[] = [opts.me];
-  const where: string[] = [];
+export interface ListCasesOptions {
+  me: string;
+  queue?: CaseQueue;
+  set?: CaseSet;
+  status?: CaseStatus;
+  search?: string;
+  category?: ExemptionCategory | 'all';
+  page?: number;
+  pageSize?: number;
+}
+
+interface CaseStatsRow {
+  open: number;
+  mine: number;
+  decided: number;
+  training: number;
+  all_count: number;
+  unassigned_open: number;
+  my_open: number;
+  ai_ready_open: number;
+  approved: number;
+  denied: number;
+}
+
+/** Read one page of the work queue plus whole-queue counts for the KPI cards and filter badges. */
+export async function listCases(pool: Pool, opts: ListCasesOptions): Promise<CaseListResponse> {
+  const baseParams: unknown[] = [opts.me];
+  const baseWhere: string[] = [];
   if (opts.set) {
-    params.push(opts.set);
-    where.push(`c.case_set = $${params.length}`);
+    baseParams.push(opts.set);
+    baseWhere.push(`c.case_set = $${baseParams.length}`);
   } else {
-    where.push(`c.case_set <> 'history'`);
+    baseWhere.push(`c.case_set <> 'history'`);
+  }
+
+  const rollup = `SELECT c.case_id, c.case_set, c.requested_category, c.effective_month, c.submitted_at, c.status,
+                        c.assigned_to, c.assigned_to = $1 AS mine, a.full_name, a.county,
+                        count(d.document_id)::int AS document_count,
+                        count(da.document_id) FILTER (WHERE da.status = 'succeeded')::int AS analyzed_count,
+                        count(da.document_id) FILTER (WHERE da.status = 'running')::int AS running_count,
+                        (SELECT decision FROM ${S}.decisions x WHERE x.case_id = c.case_id ORDER BY decided_at DESC LIMIT 1) AS last_decision
+                   FROM ${S}.cases c
+                   JOIN ${S}.applicants a USING (applicant_id)
+                   LEFT JOIN ${S}.documents d ON d.case_id = c.case_id
+                   LEFT JOIN ${S}.document_analyses da ON da.document_id = d.document_id
+                  WHERE ${baseWhere.join(' AND ')}
+                  GROUP BY c.case_id, a.full_name, a.county`;
+
+  const filterParams = [...baseParams];
+  const filters: string[] = [];
+  switch (opts.queue ?? 'all') {
+    case 'open':
+      filters.push(`r.status <> 'decided'`);
+      break;
+    case 'mine':
+      filters.push('r.assigned_to = $1');
+      break;
+    case 'decided':
+      filters.push(`r.status = 'decided'`);
+      break;
+    case 'training':
+      filters.push(`r.case_set = 'training'`);
+      break;
+    case 'all':
+      break;
   }
   if (opts.status) {
-    params.push(opts.status);
-    where.push(`c.status = $${params.length}`);
+    filterParams.push(opts.status);
+    filters.push(`r.status = $${filterParams.length}`);
   }
+  if (opts.category && opts.category !== 'all') {
+    filterParams.push(opts.category);
+    filters.push(`r.requested_category = $${filterParams.length}`);
+  }
+  const query = opts.search?.trim().toLowerCase();
+  if (query) {
+    filterParams.push(query);
+    const searchParam = filterParams.length;
+    const matchingCategories = EXEMPTION_CATEGORIES.filter(
+      (category) => category.includes(query) || CATEGORY_INFO[category].label.toLowerCase().includes(query),
+    );
+    filterParams.push(matchingCategories);
+    filters.push(`(
+      POSITION($${searchParam} IN LOWER(r.case_id)) > 0 OR
+      POSITION($${searchParam} IN LOWER(r.full_name)) > 0 OR
+      POSITION($${searchParam} IN LOWER(r.county)) > 0 OR
+      POSITION($${searchParam} IN LOWER(COALESCE(r.assigned_to, ''))) > 0 OR
+      r.requested_category = ANY($${filterParams.length}::text[])
+    )`);
+  }
+  const filteredWhere = filters.length ? filters.join(' AND ') : 'TRUE';
+
+  const [statsResult, totalResult] = await Promise.all([
+    pool.query<CaseStatsRow>(
+      `WITH case_rollup AS (${rollup})
+       SELECT count(*) FILTER (WHERE status <> 'decided')::int AS open,
+              count(*) FILTER (WHERE assigned_to = $1)::int AS mine,
+              count(*) FILTER (WHERE status = 'decided')::int AS decided,
+              count(*) FILTER (WHERE case_set = 'training')::int AS training,
+              count(*)::int AS all_count,
+              count(*) FILTER (WHERE status <> 'decided' AND assigned_to IS NULL)::int AS unassigned_open,
+              count(*) FILTER (WHERE status <> 'decided' AND assigned_to = $1)::int AS my_open,
+              count(*) FILTER (WHERE status <> 'decided' AND document_count > 0
+                                      AND analyzed_count = document_count)::int AS ai_ready_open,
+              count(*) FILTER (WHERE status = 'decided' AND last_decision = 'approve')::int AS approved,
+              count(*) FILTER (WHERE status = 'decided' AND last_decision = 'deny')::int AS denied
+         FROM case_rollup`,
+      baseParams,
+    ),
+    pool.query<{ total: number }>(
+      `SELECT count(*)::int AS total FROM (${rollup}) r WHERE ${filteredWhere}`,
+      filterParams,
+    ),
+  ]);
+
+  const total = Number(totalResult.rows[0]?.total ?? 0);
+  const pageSize = Math.min(100, Math.max(1, Math.trunc(opts.pageSize ?? 25)));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(1, Math.trunc(opts.page ?? 1)), totalPages);
+  const pageParams: unknown[] = [...filterParams, pageSize, (page - 1) * pageSize];
   const { rows } = await pool.query<CaseListRow>(
-    `SELECT c.case_id, c.case_set, c.requested_category, c.effective_month, c.submitted_at, c.status,
-            c.assigned_to, c.assigned_to = $1 AS mine, a.full_name, a.county,
-            count(d.document_id)::int AS document_count,
-            count(da.document_id) FILTER (WHERE da.status = 'succeeded')::int AS analyzed_count,
-            count(da.document_id) FILTER (WHERE da.status = 'running')::int AS running_count,
-            (SELECT decision FROM ${S}.decisions x WHERE x.case_id = c.case_id ORDER BY decided_at DESC LIMIT 1) AS last_decision
-       FROM ${S}.cases c
-       JOIN ${S}.applicants a USING (applicant_id)
-       LEFT JOIN ${S}.documents d ON d.case_id = c.case_id
-       LEFT JOIN ${S}.document_analyses da ON da.document_id = d.document_id
-      WHERE ${where.join(' AND ')}
-      GROUP BY c.case_id, a.full_name, a.county
-      ORDER BY (c.status = 'decided'), c.submitted_at, c.case_id`,
-    params,
+    `SELECT r.* FROM (${rollup}) r
+      WHERE ${filteredWhere}
+      ORDER BY (r.status = 'decided'), r.submitted_at, r.case_id
+      LIMIT $${pageParams.length - 1} OFFSET $${pageParams.length}`,
+    pageParams,
   );
-  return rows.map((r) => ({
-    caseId: r.case_id,
-    caseSet: r.case_set,
-    applicantName: r.full_name,
-    county: r.county,
-    requestedCategory: r.requested_category,
-    effectiveMonth: r.effective_month,
-    submittedAt: iso(r.submitted_at),
-    status: r.status,
-    assignedTo: r.assigned_to,
-    mine: !!r.mine,
-    documentCount: r.document_count,
-    analysisStatus: analysisStatus(r.document_count, r.analyzed_count, r.running_count),
-    lastDecision: r.last_decision,
-  }));
+  const stats = statsResult.rows[0];
+  return {
+    items: rows.map((r) => ({
+      caseId: r.case_id,
+      caseSet: r.case_set,
+      applicantName: r.full_name,
+      county: r.county,
+      requestedCategory: r.requested_category,
+      effectiveMonth: r.effective_month,
+      submittedAt: iso(r.submitted_at),
+      status: r.status,
+      assignedTo: r.assigned_to,
+      mine: !!r.mine,
+      documentCount: r.document_count,
+      analysisStatus: analysisStatus(r.document_count, r.analyzed_count, r.running_count),
+      lastDecision: r.last_decision,
+    })),
+    total,
+    page,
+    pageSize,
+    totalPages,
+    counts: {
+      open: Number(stats?.open ?? 0),
+      mine: Number(stats?.mine ?? 0),
+      decided: Number(stats?.decided ?? 0),
+      training: Number(stats?.training ?? 0),
+      all: Number(stats?.all_count ?? 0),
+      unassignedOpen: Number(stats?.unassigned_open ?? 0),
+      myOpen: Number(stats?.my_open ?? 0),
+      aiReadyOpen: Number(stats?.ai_ready_open ?? 0),
+      approved: Number(stats?.approved ?? 0),
+      denied: Number(stats?.denied ?? 0),
+    },
+  };
 }
 
 export async function getCase(pool: Pool, caseId: string, me: string): Promise<CaseDetail> {
@@ -168,13 +298,14 @@ async function readCase(
   );
   const row = first(c.rows, `Case ${caseId}`);
 
-  const readDocuments = () => pool.query<DocRow>(
-    `SELECT d.document_id, d.file_name, d.volume_path, da.status, da.doc_type, da.fields, da.citations,
+  const readDocuments = () =>
+    pool.query<DocRow>(
+      `SELECT d.document_id, d.file_name, d.volume_path, da.status, da.doc_type, da.fields, da.citations,
             da.pages, da.elements, da.error, da.duration_ms, da.analyzed_at, da.analyzed_by, da.sql_text
        FROM ${S}.documents d LEFT JOIN ${S}.document_analyses da USING (document_id)
       WHERE d.case_id = $1 ORDER BY d.sort_order, d.document_id`,
-    [caseId],
-  );
+      [caseId],
+    );
   let docs = await readDocuments();
   if (recover && docs.rows.some((d) => d.status === 'running') && !running.has(caseId)) {
     await recover();
@@ -216,10 +347,11 @@ async function readCase(
     requestedCategory: row.requested_category,
     effectiveMonth: row.effective_month,
     submittedDate: iso(row.submitted_at).slice(0, 10),
-    documents: documents
-      .flatMap((d) =>
-        d.analysis?.status === 'succeeded' ? [{ documentId: d.documentId, fileName: d.fileName, fields: d.analysis.fields }] : [],
-      ),
+    documents: documents.flatMap((d) =>
+      d.analysis?.status === 'succeeded'
+        ? [{ documentId: d.documentId, fileName: d.fileName, fields: d.analysis.fields }]
+        : [],
+    ),
   };
   const allAnalyzed = documents.length > 0 && documents.every((d) => d.analysis?.status === 'succeeded');
   const recommendation = allAnalyzed ? evaluateCase(facts) : null;
@@ -294,7 +426,12 @@ export async function releaseCase(pool: Pool, caseId: string, me: string): Promi
   });
 }
 
-export async function recordDecision(pool: Pool, caseId: string, me: string, input: DecisionInput): Promise<DecisionRecord> {
+export async function recordDecision(
+  pool: Pool,
+  caseId: string,
+  me: string,
+  input: DecisionInput,
+): Promise<DecisionRecord> {
   return tx(pool, async (client) => {
     await requireIdleAnalysis(client, caseId);
     await requireOpenCase(client, caseId, me, {
@@ -305,7 +442,9 @@ export async function recordDecision(pool: Pool, caseId: string, me: string, inp
     const rec = detail.recommendation;
     const aiRec = rec?.outcome ?? null;
     const overrode =
-      aiRec != null && (aiRec === 'approve' || aiRec === 'deny' || aiRec === 'request_info') && aiRec !== input.decision;
+      aiRec != null &&
+      (aiRec === 'approve' || aiRec === 'deny' || aiRec === 'request_info') &&
+      aiRec !== input.decision;
     let exemptionStart: string | null = null;
     let exemptionEnd: string | null = null;
     if (input.decision === 'approve') {
@@ -313,9 +452,18 @@ export async function recordDecision(pool: Pool, caseId: string, me: string, inp
       const start = explicitPeriod ? input.exemptionStart : rec?.exemptionStart;
       const end = explicitPeriod ? input.exemptionEnd : rec?.exemptionEnd;
       const date = z.iso.date();
-      if (!start || !end || !date.safeParse(start).success || !date.safeParse(end).success ||
-          start.startsWith('0000-') || end.startsWith('0000-') || start > end) {
-        throw new InvalidDecisionError('Enter valid exemption start and end dates, with the end on or after the start.');
+      if (
+        !start ||
+        !end ||
+        !date.safeParse(start).success ||
+        !date.safeParse(end).success ||
+        start.startsWith('0000-') ||
+        end.startsWith('0000-') ||
+        start > end
+      ) {
+        throw new InvalidDecisionError(
+          'Enter valid exemption start and end dates, with the end on or after the start.',
+        );
       }
       exemptionStart = start;
       exemptionEnd = end;
@@ -385,7 +533,12 @@ async function recoverInterruptedAnalysis(pool: Pool, caseId: string): Promise<v
 }
 
 /** Start (or reuse) background analysis of a case's documents. */
-export async function startAnalysis(pool: Pool, caseId: string, me: string, force: boolean): Promise<'started' | 'already_running' | 'up_to_date'> {
+export async function startAnalysis(
+  pool: Pool,
+  caseId: string,
+  me: string,
+  force: boolean,
+): Promise<'started' | 'already_running' | 'up_to_date'> {
   if (running.has(caseId)) return 'already_running';
   running.add(caseId);
   let client: PoolClient | undefined;
@@ -393,7 +546,8 @@ export async function startAnalysis(pool: Pool, caseId: string, me: string, forc
   try {
     client = await pool.connect();
     const db = client;
-    const onConnectionError = (err: Error) => console.error(`[analysis] Database connection for ${caseId} failed:`, err);
+    const onConnectionError = (err: Error) =>
+      console.error(`[analysis] Database connection for ${caseId} failed:`, err);
     db.once('error', onConnectionError);
     const lockArgs = [ANALYSIS_LOCK_NAMESPACE, caseId];
     const { rows: locks } = await db.query<{ locked: boolean }>(
@@ -481,13 +635,15 @@ export async function startAnalysis(pool: Pool, caseId: string, me: string, forc
         );
         await audit(db, caseId, me, 'analysis_failed', { error: msg }).catch(() => undefined);
       }
-    })().catch((err) => {
-      console.error(`[analysis] Could not record failure for ${caseId}:`, err);
-    }).finally(() => {
-      // Close the session to release its advisory lock, even after a connection error.
-      db.release(true);
-      running.delete(caseId);
-    });
+    })()
+      .catch((err) => {
+        console.error(`[analysis] Could not record failure for ${caseId}:`, err);
+      })
+      .finally(() => {
+        // Close the session to release its advisory lock, even after a connection error.
+        db.release(true);
+        running.delete(caseId);
+      });
     return 'started';
   } finally {
     if (!handedOff) {
@@ -498,7 +654,10 @@ export async function startAnalysis(pool: Pool, caseId: string, me: string, forc
 }
 
 async function markFailed(pool: PoolClient, documentId: string, error: string) {
-  await pool.query(`UPDATE ${S}.document_analyses SET status = 'failed', error = $2 WHERE document_id = $1`, [documentId, error]);
+  await pool.query(`UPDATE ${S}.document_analyses SET status = 'failed', error = $2 WHERE document_id = $1`, [
+    documentId,
+    error,
+  ]);
 }
 
 const RawElements = z.array(
@@ -556,7 +715,13 @@ function toDecision(r: DecisionRow): DecisionRecord {
   };
 }
 
-async function audit(db: { query(text: string, values?: unknown[]): Promise<unknown> }, caseId: string, actor: string, action: string, details: unknown) {
+async function audit(
+  db: { query(text: string, values?: unknown[]): Promise<unknown> },
+  caseId: string,
+  actor: string,
+  action: string,
+  details: unknown,
+) {
   await db.query(`INSERT INTO ${S}.audit_log (case_id, actor, action, details) VALUES ($1, $2, $3, $4)`, [
     caseId,
     actor,

@@ -5,7 +5,19 @@ import type { Application, Request, Response } from 'express';
 import type { LakebasePool as Pool } from '@databricks/appkit';
 import { z } from 'zod';
 import type { HealthInfo } from '../shared/api';
-import { claimCase, ConflictError, first, getCase, InvalidDecisionError, listCases, NotFoundError, recordDecision, releaseCase, startAnalysis } from './cases';
+import { EXEMPTION_CATEGORIES } from '../shared/domain/catalog';
+import {
+  claimCase,
+  ConflictError,
+  first,
+  getCase,
+  InvalidDecisionError,
+  listCases,
+  NotFoundError,
+  recordDecision,
+  releaseCase,
+  startAnalysis,
+} from './cases';
 import type { BootstrapResult } from './db/bootstrap';
 import { SCHEMA } from './db/schema';
 import { insertCases, loadSeedCases } from './db/seed';
@@ -27,6 +39,15 @@ const DecisionBody = z.object({
   exemptionEnd: z.string().optional(),
 });
 const CaseIdParam = z.string().regex(/^EX-[0-9A-Z-]{4,20}$/);
+export const CaseListQuery = z.object({
+  queue: z.enum(['open', 'mine', 'decided', 'training', 'all']).default('all'),
+  set: z.enum(['production', 'training', 'history']).optional(),
+  status: z.enum(['new', 'in_review', 'info_requested', 'decided']).optional(),
+  search: z.string().trim().max(200).optional(),
+  category: z.union([z.literal('all'), z.enum(EXEMPTION_CATEGORIES)]).default('all'),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
 
 const CONTENT_TYPES: Record<string, string> = {
   pdf: 'application/pdf',
@@ -40,26 +61,24 @@ const CONTENT_TYPES: Record<string, string> = {
 type Download = (path: string) => Promise<{ contents?: WebReadableStream | undefined }>;
 
 export function registerRoutes(app: Application, pool: Pool, getBootstrap: () => BootstrapResult, download: Download) {
-  const guard =
-    (fn: (req: Request, res: Response) => Promise<void>) =>
-    async (req: Request, res: Response) => {
-      const boot = getBootstrap();
-      if (!boot.ok) {
-        res.status(503).json({ error: boot.error ?? 'Database not ready', hint: boot.hint });
-        return;
+  const guard = (fn: (req: Request, res: Response) => Promise<void>) => async (req: Request, res: Response) => {
+    const boot = getBootstrap();
+    if (!boot.ok) {
+      res.status(503).json({ error: boot.error ?? 'Database not ready', hint: boot.hint });
+      return;
+    }
+    try {
+      await fn(req, res);
+    } catch (err) {
+      if (err instanceof NotFoundError) res.status(404).json({ error: err.message });
+      else if (err instanceof InvalidDecisionError) res.status(400).json({ error: err.message });
+      else if (err instanceof ConflictError) res.status(409).json({ error: err.message });
+      else {
+        console.error(`[api] ${req.method} ${req.path}:`, err);
+        res.status(500).json({ error: err instanceof Error ? err.message : 'Internal error' });
       }
-      try {
-        await fn(req, res);
-      } catch (err) {
-        if (err instanceof NotFoundError) res.status(404).json({ error: err.message });
-        else if (err instanceof InvalidDecisionError) res.status(400).json({ error: err.message });
-        else if (err instanceof ConflictError) res.status(409).json({ error: err.message });
-        else {
-          console.error(`[api] ${req.method} ${req.path}:`, err);
-          res.status(500).json({ error: err instanceof Error ? err.message : 'Internal error' });
-        }
-      }
-    };
+    }
+  };
 
   const caseId = (req: Request) => {
     const p = CaseIdParam.safeParse(req.params.caseId);
@@ -105,9 +124,12 @@ export function registerRoutes(app: Application, pool: Pool, getBootstrap: () =>
   app.get(
     '/api/cases',
     guard(async (req, res) => {
-      const set = typeof req.query.set === 'string' ? req.query.set : undefined;
-      const status = typeof req.query.status === 'string' ? req.query.status : undefined;
-      res.json(await listCases(pool, { set, status, me: currentUser(req) }));
+      const query = CaseListQuery.safeParse(req.query);
+      if (!query.success) {
+        res.status(400).json({ error: 'Invalid case list query', issues: query.error.issues });
+        return;
+      }
+      res.json(await listCases(pool, { ...query.data, me: currentUser(req) }));
     }),
   );
 
@@ -122,7 +144,10 @@ export function registerRoutes(app: Application, pool: Pool, getBootstrap: () =>
   app.get(
     '/api/documents/:documentId/file',
     guard(async (req, res) => {
-      const id = z.string().regex(/^EX-[0-9A-Z-]{4,30}$/).safeParse(req.params.documentId);
+      const id = z
+        .string()
+        .regex(/^EX-[0-9A-Z-]{4,30}$/)
+        .safeParse(req.params.documentId);
       if (!id.success) throw new NotFoundError('Invalid document id');
       const { rows } = await pool.query<{ volume_path: string; file_name: string }>(
         `SELECT volume_path, file_name FROM ${SCHEMA}.documents WHERE document_id = $1`,

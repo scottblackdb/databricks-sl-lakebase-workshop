@@ -14,7 +14,7 @@ export interface BootstrapResult {
 }
 
 /**
- * Create the schema and seed production + history cases on first start.
+ * Create the schema and add missing production + history seed cases on start.
  * Runs inside one transaction holding an advisory lock, so many student apps
  * starting together against the shared production branch don't double-seed.
  */
@@ -39,16 +39,18 @@ export async function bootstrapDatabase(pool: Pool): Promise<BootstrapResult> {
       console.log('[bootstrap] created caseworker schema objects');
     }
 
-    const { rows } = await client.query<{ n: string }>(
-      `SELECT count(*) AS n FROM ${SCHEMA}.cases WHERE case_set IN ('production', 'history')`,
+    // Reconcile canonical seed IDs on every start. This adds newly generated cases to
+    // already-bootstrapped branches without overwriting existing cases, decisions or analyses.
+    const { rows } = await client.query<{ case_id: string; case_set: 'production' | 'history' }>(
+      `SELECT case_id, case_set FROM ${SCHEMA}.cases WHERE case_set IN ('production', 'history')`,
     );
-    let seededCases = 0;
-    let seededHistory = 0;
-    if (Number(rows[0]?.n ?? 0) === 0) {
-      const cases = (await loadSeedCases()).filter((c) => c.set === 'production');
-      seededCases = await insertCases(client, cases);
-      seededHistory = await insertHistory(client, await loadSeedHistory());
-    }
+    const existingIds = new Set(rows.map((row) => `${row.case_set}:${row.case_id}`));
+    const cases = (await loadSeedCases()).filter(
+      (c) => c.set === 'production' && !existingIds.has(`production:${c.caseId}`),
+    );
+    const history = (await loadSeedHistory()).filter((h) => !existingIds.has(`history:${h.caseId}`));
+    const seededCases = await insertCases(client, cases);
+    const seededHistory = await insertHistory(client, history);
     await client.query('COMMIT');
     console.log(`[bootstrap] schema ready; seeded ${seededCases} cases, ${seededHistory} history rows`);
     return { ok: true, seededCases, seededHistory };

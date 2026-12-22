@@ -15,7 +15,7 @@ The caseworker workbench is a **Databricks App** (AppKit · TypeScript/React) th
 
 > Synthetic data only. The rules are a **teaching simplification of §71119, not legal guidance**.
 
-## Agenda (≈3 hours)
+## Agenda (≈4 hours)
 
 | Time | Module | Who | Guide |
 |---|---|---|---|
@@ -24,8 +24,9 @@ The caseworker workbench is a **Databricks App** (AppKit · TypeScript/React) th
 | 1:20–1:30 | Break | | |
 | 1:30–1:45 | **Lab 2** — Lakebase ⇄ Lakehouse: Lakehouse Sync (CDC) and Unity Catalog registration | Instructor demo | [sync](lab-materials/lab-2/lab-2-instructor-lakehouse-sync.md) · [registration](lab-materials/lab-2/lab-2-instructor-register-in-uc.md) |
 | 1:45–2:30 | **Lab 3** — AI/BI dashboard and Genie | Students | [lab-3](lab-materials/lab-3/lab-3-dashboard-and-genie.md) |
-| 2:30–2:55 | **Lab 4** — Your own Lakebase branch: repoint the app, review harder cases | Students | [lab-4](lab-materials/lab-4/lab-4-branch-and-repoint.md) |
-| 2:55–3:00 | Recap | | |
+| 2:30–3:00 | **Lab 4** — Your own Lakebase branch: repoint the app, review harder cases, move back to production | Students | [lab-4](lab-materials/lab-4/lab-4-branch-and-repoint.md) |
+| 3:00–3:45 | **Lab 5** — Monitor and tune the shared production database | Students + instructor | [lab-5](lab-materials/lab-5/lab-5-monitor-performance.md) |
+| 3:45–4:00 | Recap | | |
 
 Students need only a browser — **no CLI**. Instructor setup uses the Databricks CLI.
 Designed for **≤ 9 students** (a Lakebase project allows 10 active branches: production + one per student).
@@ -47,7 +48,7 @@ Applicant packets (PDF/PNG)          Caseworker (browser)
                            Lakebase project "Exemptions"
                            schema caseworker: cases, documents,
                            document_analyses, decisions, audit_log
-                             │  production  ──┬── student branches (Lab 4)
+                             │  production  ──┬── student branches (Lab 4) · monitored in Lab 5
                              │                │
            Lakehouse Sync ───┘                └── Unity Catalog registration
            (CDC → main.default.lb_*_history)       (exemptions_live, read-only, live)
@@ -65,8 +66,8 @@ Applicant packets (PDF/PNG)          Caseworker (browser)
 | `shared/domain/extraction.ts` | The `ai_extract` schema applied to every document |
 | `server/docai.ts` | The `ai_parse_document` + `ai_extract` SQL the app runs (shown in the UI) |
 | `server/db/` | Lakebase schema, idempotent bootstrap and seeding |
-| `server/seed/` | 48 synthetic cases + 240 historical decisions, answer-key tests |
-| `packets/` | 97 synthetic applicant documents (uploaded to the volume by setup) |
+| `server/seed/` | 150 production + 12 training synthetic cases, 240 historical decisions, answer-key tests |
+| `packets/` | 317 synthetic applicant documents (uploaded to the volume by setup) |
 | `tools/generate_packets.py` | Deterministic generator for `packets/` and `server/seed/` |
 | `lab-materials/` | Student and instructor guides, dashboard, SQL, answer key |
 | `workshop_setup/` | Instructor setup, reset and teardown scripts |

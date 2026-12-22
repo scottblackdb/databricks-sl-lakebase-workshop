@@ -26,6 +26,11 @@ import {
   EmptyMedia,
   EmptyTitle,
   Input,
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
   Select,
   SelectContent,
   SelectItem,
@@ -55,13 +60,26 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import type { CaseSummary, HealthInfo } from '../../../shared/api';
+import type { CaseListCounts, CaseQueue, CaseSummary, HealthInfo } from '../../../shared/api';
 import { CATEGORY_INFO, EXEMPTION_CATEGORIES, type ExemptionCategory } from '../../../shared/domain/catalog';
 import { responseDueDate } from '../../../shared/domain/rules';
 import { api, useApi } from '../lib/api';
 import { AnalysisBadge, DecisionBadge, StatusBadge } from '../components/badges';
 
-type Filter = 'open' | 'mine' | 'decided' | 'training' | 'all';
+type Filter = CaseQueue;
+
+const EMPTY_COUNTS: CaseListCounts = {
+  open: 0,
+  mine: 0,
+  decided: 0,
+  training: 0,
+  all: 0,
+  unassignedOpen: 0,
+  myOpen: 0,
+  aiReadyOpen: 0,
+  approved: 0,
+  denied: 0,
+};
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'open', label: 'Open' },
@@ -79,13 +97,39 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>('open');
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const { data, error, loading, reload } = useApi(() => api.cases(), 'cases');
+  const [categoryFilter, setCategoryFilter] = useState<ExemptionCategory | 'all'>('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const caseListKey = `cases:${filter}:${categoryFilter}:${page}:${pageSize}:${search.trim()}`;
+  const { data, error, loading, reload } = useApi(
+    () => api.cases({ queue: filter, search: search.trim(), category: categoryFilter, page, pageSize }),
+    caseListKey,
+  );
   const [loadingTraining, setLoadingTraining] = useState(false);
   const [confirmProdOpen, setConfirmProdOpen] = useState(false);
   const [trainingMsg, setTrainingMsg] = useState<{ text: string; isError?: boolean } | null>(null);
   const onBranch = Boolean(health?.database.branch && health.database.branch !== 'production');
   const branchName = health?.database.branch ?? 'default';
+  const changeFilter = (next: Filter) => {
+    setFilter(next);
+    setPage(1);
+  };
+  const changeSearch = (value: string) => {
+    setSearch(value);
+    setPage(1);
+  };
+  const changeCategory = (value: string) => {
+    const category = EXEMPTION_CATEGORIES.find((candidate) => candidate === value);
+    if (value === 'all' || category) {
+      setCategoryFilter(category ?? 'all');
+      setPage(1);
+    }
+  };
+  const resetSecondaryFilters = () => {
+    setSearch('');
+    setCategoryFilter('all');
+    setPage(1);
+  };
 
   const executeLoadTraining = async () => {
     setConfirmProdOpen(false);
@@ -96,7 +140,7 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
         text: `Loaded ${r.inserted} new training case(s) (${r.total} total) into Lakebase branch "${branchName}".`,
       });
       await reload();
-      setFilter('training');
+      changeFilter('training');
     } catch (e) {
       setTrainingMsg({
         text: e instanceof Error ? e.message : String(e),
@@ -114,36 +158,24 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
     void executeLoadTraining();
   };
 
-  const allCases: CaseSummary[] = data ?? [];
-  const buckets: Record<Filter, CaseSummary[]> = {
-    open: allCases.filter((r) => r.status !== 'decided'),
-    mine: allCases.filter((r) => r.mine),
-    decided: allCases.filter((r) => r.status === 'decided'),
-    training: allCases.filter((r) => r.caseSet === 'training'),
-    all: allCases,
-  };
-  const unassignedOpen = buckets.open.filter((r) => !r.assignedTo).length;
-  const myOpen = buckets.open.filter((r) => r.mine).length;
-  const aiReadyOpen = buckets.open.filter((r) => r.analysisStatus === 'complete').length;
-  const approvedCount = buckets.decided.filter((r) => r.lastDecision === 'approve').length;
-  const deniedCount = buckets.decided.filter((r) => r.lastDecision === 'deny').length;
-  const aiReadyPct = buckets.open.length > 0 ? Math.round((aiReadyOpen / buckets.open.length) * 100) : 0;
-
-  const query = search.trim().toLowerCase();
-  const rows = buckets[filter].filter((r) => {
-    if (categoryFilter !== 'all' && r.requestedCategory !== categoryFilter) return false;
-    if (!query) return true;
-    const catLabel = CATEGORY_INFO[r.requestedCategory]?.label.toLowerCase() ?? '';
-    return (
-      r.caseId.toLowerCase().includes(query) ||
-      r.applicantName.toLowerCase().includes(query) ||
-      r.county.toLowerCase().includes(query) ||
-      catLabel.includes(query) ||
-      (r.assignedTo?.toLowerCase().includes(query) ?? false)
-    );
-  });
-
+  const counts = data?.counts ?? EMPTY_COUNTS;
+  const rows: CaseSummary[] = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const currentPage = data?.page ?? page;
+  const currentPageSize = data?.pageSize ?? pageSize;
+  const totalPages = data?.totalPages ?? 1;
+  const firstRow = total === 0 ? 0 : (currentPage - 1) * currentPageSize + 1;
+  const lastRow = Math.min(currentPage * currentPageSize, total);
+  const aiReadyPct = counts.open > 0 ? Math.round((counts.aiReadyOpen / counts.open) * 100) : 0;
   const hasSecondaryFilters = search.trim().length > 0 || categoryFilter !== 'all';
+  const pageBackward = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    if (!loading && currentPage > 1) setPage(currentPage - 1);
+  };
+  const pageForward = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    if (!loading && currentPage < totalPages) setPage(currentPage + 1);
+  };
 
   return (
     <div className="space-y-5">
@@ -152,29 +184,29 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
         <KpiSummaryCard
           loading={loading && !data}
           title="Open exemption queue"
-          value={String(buckets.open.length)}
+          value={String(counts.open)}
           unit="cases pending decision"
-          detail={`${unassignedOpen} unassigned · ${buckets.open.length - unassignedOpen} in review`}
+          detail={`${counts.unassignedOpen} unassigned · ${counts.open - counts.unassignedOpen} in review`}
           provenance={`Lakebase · ${branchName}`}
           icon={<Inbox className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
           active={filter === 'open'}
-          onClick={() => setFilter('open')}
+          onClick={() => changeFilter('open')}
         />
         <KpiSummaryCard
           loading={loading && !data}
           title="Assigned to you"
-          value={String(myOpen)}
+          value={String(counts.myOpen)}
           unit="active in your queue"
-          detail={`${buckets.mine.length} total claimed by you`}
+          detail={`${counts.mine} total claimed by you`}
           provenance={health?.user ? `Caseworker · ${health.user}` : 'Current session'}
           icon={<UserCheck className="h-4 w-4 text-primary" aria-hidden="true" />}
           active={filter === 'mine'}
-          onClick={() => setFilter('mine')}
+          onClick={() => changeFilter('mine')}
         />
         <KpiSummaryCard
           loading={loading && !data}
           title="AI document analysis"
-          value={`${aiReadyOpen} / ${buckets.open.length}`}
+          value={`${counts.aiReadyOpen} / ${counts.open}`}
           unit={`open cases analyzed (${aiReadyPct}%)`}
           detail="Parsed & extracted with citations"
           provenance={health?.warehouseConfigured ? 'SQL Warehouse · ai_extract' : 'Warehouse unconfigured'}
@@ -183,13 +215,13 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
         <KpiSummaryCard
           loading={loading && !data}
           title="Decided cases"
-          value={String(buckets.decided.length)}
-          unit={`of ${allCases.length} total cases`}
-          detail={`${approvedCount} approved · ${deniedCount} denied`}
+          value={String(counts.decided)}
+          unit={`of ${counts.all} total cases`}
+          detail={`${counts.approved} approved · ${counts.denied} denied`}
           provenance={`Audit log · ${branchName}`}
           icon={<CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />}
           active={filter === 'decided'}
-          onClick={() => setFilter('decided')}
+          onClick={() => changeFilter('decided')}
         />
       </div>
 
@@ -199,8 +231,9 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
           <div className="space-y-1">
             <CardTitle className="text-lg">Exemption request queue</CardTitle>
             <CardDescription>
-              Requests for exemption from the H.R. 1 community engagement requirement (80 hours/month), effective January 2027.
-              Select a case to inspect AI-extracted document citations and record an auditable determination.
+              Requests for exemption from the H.R. 1 community engagement requirement (80 hours/month), effective
+              January 2027. Select a case to inspect AI-extracted document citations and record an auditable
+              determination.
             </CardDescription>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -254,15 +287,18 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
             <Tabs
               value={filter}
               onValueChange={(v) => {
-                if (isFilter(v)) setFilter(v);
+                if (isFilter(v)) changeFilter(v);
               }}
             >
               <TabsList className="flex-wrap h-auto">
                 {FILTERS.map((f) => (
                   <TabsTrigger key={f.key} value={f.key} className="gap-1.5">
                     <span>{f.label}</span>
-                    <Badge variant={filter === f.key ? 'secondary' : 'outline'} className="h-5 px-1.5 text-[11px] tabular-nums">
-                      {buckets[f.key].length}
+                    <Badge
+                      variant={filter === f.key ? 'secondary' : 'outline'}
+                      className="h-5 px-1.5 text-[11px] tabular-nums"
+                    >
+                      {counts[f.key]}
                     </Badge>
                   </TabsTrigger>
                 ))}
@@ -271,10 +307,13 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-[220px] flex-1 sm:w-64 sm:flex-initial">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
                 <Input
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => changeSearch(e.target.value)}
                   placeholder="Search case, applicant, county…"
                   className="h-9 pl-8 pr-8 text-sm"
                   aria-label="Search cases by ID, applicant name, or county"
@@ -282,7 +321,7 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
                 {search && (
                   <button
                     type="button"
-                    onClick={() => setSearch('')}
+                    onClick={() => changeSearch('')}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     aria-label="Clear search"
                   >
@@ -291,7 +330,7 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
                 )}
               </div>
 
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <Select value={categoryFilter} onValueChange={changeCategory}>
                 <SelectTrigger size="sm" className="h-9 w-[220px] text-sm" aria-label="Filter by exemption category">
                   <SelectValue placeholder="All exemption categories" />
                 </SelectTrigger>
@@ -306,14 +345,7 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
               </Select>
 
               {hasSecondaryFilters && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setSearch('');
-                    setCategoryFilter('all');
-                  }}
-                >
+                <Button variant="ghost" size="sm" onClick={resetSecondaryFilters}>
                   Reset filters
                 </Button>
               )}
@@ -356,14 +388,7 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
               <EmptyContent>
                 <div className="flex flex-wrap justify-center gap-2">
                   {hasSecondaryFilters && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSearch('');
-                        setCategoryFilter('all');
-                      }}
-                    >
+                    <Button variant="outline" size="sm" onClick={resetSecondaryFilters}>
                       Clear search & filters
                     </Button>
                   )}
@@ -374,8 +399,8 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
                     </Button>
                   )}
                   {filter !== 'all' && (
-                    <Button variant="ghost" size="sm" onClick={() => setFilter('all')}>
-                      View all cases ({allCases.length})
+                    <Button variant="ghost" size="sm" onClick={() => changeFilter('all')}>
+                      View all cases ({counts.all})
                     </Button>
                   )}
                 </div>
@@ -404,7 +429,10 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
                       key={r.caseId}
                       className="group cursor-pointer"
                       onClick={(e) => {
-                        if (e.target instanceof Element && e.target.closest('a, button, input, select, textarea, [role="button"]')) {
+                        if (
+                          e.target instanceof Element &&
+                          e.target.closest('a, button, input, select, textarea, [role="button"]')
+                        ) {
                           return;
                         }
                         void navigate(`/cases/${r.caseId}`);
@@ -416,7 +444,10 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
                             {r.caseId}
                           </Link>
                           {r.caseSet === 'training' && (
-                            <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal text-muted-foreground">
+                            <Badge
+                              variant="outline"
+                              className="px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
+                            >
                               training
                             </Badge>
                           )}
@@ -428,7 +459,9 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
                       </TableCell>
                       <TableCell>
                         <div className="text-sm font-medium">{cat?.label ?? r.requestedCategory}</div>
-                        {cat?.citation && <div className="font-mono text-[11px] text-muted-foreground">{cat.citation}</div>}
+                        {cat?.citation && (
+                          <div className="font-mono text-[11px] text-muted-foreground">{cat.citation}</div>
+                        )}
                       </TableCell>
                       <TableCell className="tabular-nums">
                         <div className="text-sm">{r.submittedAt.slice(0, 10)}</div>
@@ -460,7 +493,10 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
                         <Button variant="ghost" size="sm" asChild className="h-7 px-2 text-xs">
                           <Link to={`/cases/${r.caseId}`}>
                             Review
-                            <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                            <ArrowRight
+                              className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-0.5"
+                              aria-hidden="true"
+                            />
                           </Link>
                         </Button>
                       </TableCell>
@@ -469,6 +505,68 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
                 })}
               </TableBody>
             </Table>
+          )}
+
+          {data && total > 0 && (
+            <div className="flex flex-col gap-3 border-t pt-4 lg:flex-row lg:items-center lg:justify-between">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                Showing{' '}
+                <span className="font-medium tabular-nums text-foreground">
+                  {firstRow}–{lastRow}
+                </span>{' '}
+                of <span className="font-medium tabular-nums text-foreground">{total}</span> matching cases
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Rows per page</span>
+                  <Select
+                    value={String(currentPageSize)}
+                    onValueChange={(value) => {
+                      setPageSize(Number(value));
+                      setPage(1);
+                    }}
+                  >
+                    <SelectTrigger size="sm" className="w-[76px]" aria-label="Cases per page">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[10, 25, 50, 100].map((size) => (
+                        <SelectItem key={size} value={String(size)}>
+                          {size}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Pagination className="mx-0 w-auto justify-end" aria-label="Case list pagination">
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        href="#"
+                        onClick={pageBackward}
+                        aria-disabled={loading || currentPage <= 1}
+                        tabIndex={loading || currentPage <= 1 ? -1 : 0}
+                        className={loading || currentPage <= 1 ? 'pointer-events-none opacity-50' : undefined}
+                      />
+                    </PaginationItem>
+                    <PaginationItem>
+                      <span className="whitespace-nowrap px-2 text-sm tabular-nums text-muted-foreground">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                    </PaginationItem>
+                    <PaginationItem>
+                      <PaginationNext
+                        href="#"
+                        onClick={pageForward}
+                        aria-disabled={loading || currentPage >= totalPages}
+                        tabIndex={loading || currentPage >= totalPages ? -1 : 0}
+                        className={loading || currentPage >= totalPages ? 'pointer-events-none opacity-50' : undefined}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -479,9 +577,9 @@ export function QueuePage({ health }: { health: HealthInfo | null }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Load training cases into production?</AlertDialogTitle>
             <AlertDialogDescription>
-              You are currently connected to the shared <strong>production</strong> Lakebase branch. Loading training cases here
-              will insert them for all caseworkers sharing this branch. In Lab 4, create an isolated Lakebase branch first so
-              your training cases stay separate.
+              You are currently connected to the shared <strong>production</strong> Lakebase branch. Loading training
+              cases here will insert them for all caseworkers sharing this branch. In Lab 4, create an isolated Lakebase
+              branch first so your training cases stay separate.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

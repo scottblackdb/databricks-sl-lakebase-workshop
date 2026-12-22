@@ -7,8 +7,8 @@
 You've been promoted to **unit supervisor**. Leadership asks: How many exemption requests are we
 getting? How fast are we deciding them? And — since an AI is now recommending outcomes — **how often
 do caseworkers overrule it, and when?** Your data is the `main.default.exemption_requests` view built
-on the Lakehouse Sync tables from Lab 2: every decision you and your classmates made, plus ~240
-historical decisions.
+on the Lakehouse Sync tables from Lab 2: every decision you and your classmates made in
+**Caseworker Workbench**, plus ~240 historical decisions.
 
 ## Goals
 
@@ -50,6 +50,8 @@ at least two:
 Try the **AI assistant** in the dashboard editor: *"Show average turnaround days by week"*.
 **Publish** when you're happy.
 
+> ✅ **Checkpoint:** your dashboard is published with at least two visualizations you built.
+
 ## Part C — Ask Genie (≈15 min)
 
 Your instructor has created a Genie space, **Exemption Requests**, over the same views (see
@@ -65,8 +67,26 @@ dashboard's **Ask Genie** button if linked) and try:
 For each answer, click **Show code** — Genie writes SQL against the governed views. Ask a follow-up
 that refines the previous answer (*"only Cedar County"*).
 
+> ✅ **Checkpoint:** you asked Genie a question and a follow-up, and inspected the generated SQL.
+
 ## Discussion
 
 - Override rate is a **quality signal** for the AI — and for training caseworkers. Who should see it?
 - Which of these metrics would you share with the state, and which stay internal?
 - The dashboard is seconds behind the app. When is that fine, and when do you need the live catalog?
+
+## Need help?
+
+| Symptom | Fix |
+|---|---|
+| Your Lab 1 decisions are missing | Lakehouse Sync may still be catching up; wait a moment and refresh, then ask the instructor to check the sync from Lab 2 |
+| You can't find the **Exemption requests** dataset | Click **Edit draft → Add a visualization** and select the dataset used by the imported dashboard |
+| Genie is not linked from the dashboard | Open the **Exemption Requests** Genie space using the instructor's link |
+
+## Recap
+
+- You imported and explored a supervisor dashboard, including your own decisions.
+- You added and published at least two visualizations of your own.
+- You asked Genie questions, refined an answer and inspected the generated SQL.
+
+**Next:** Lab 4 — Your Own Lakebase Branch: Practice Without Touching Production.

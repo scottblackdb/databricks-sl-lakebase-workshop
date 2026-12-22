@@ -74,6 +74,29 @@ APPLICANT_NAMES = [
     "Samir D. Ali", "Harriet L. Shaw", "Felix R. Moss", "Camille A. Roy",
     "Jonah T. Pierce", "Bianca S. Luna", "Arthur N. Hayes", "Willa K. Stone",
 ]
+# Additional applicants are composed deterministically, keeping the original 48 cases stable.
+EXTRA_FIRST_NAMES = [
+    "Adrian", "Beatriz", "Cedric", "Delia", "Elias", "Farah", "Gavin", "Helena",
+    "Idris", "Jasmine", "Kofi", "Lorena", "Mateo", "Nia", "Oscar", "Paloma",
+    "Quentin", "Rosa", "Stefan", "Talia", "Umar", "Vera", "Wesley", "Yara",
+]
+EXTRA_LAST_NAMES = [
+    "Abbott", "Benitez", "Chowdhury", "Dubois", "Ellison", "Figueroa", "Griffin", "Herrera",
+    "Ivers", "Jefferson", "Kaur", "Lindqvist", "Mendoza", "Nguyen", "Osborne", "Patel",
+    "Quinn", "Rasmussen", "Serrano", "Thompson", "Underwood", "Valdez", "Winters", "Yates",
+]
+
+
+def applicant_name(sequence: int) -> str:
+    if sequence <= len(APPLICANT_NAMES):
+        return APPLICANT_NAMES[sequence - 1]
+    index = sequence - len(APPLICANT_NAMES) - 1
+    first = EXTRA_FIRST_NAMES[index % len(EXTRA_FIRST_NAMES)]
+    last = EXTRA_LAST_NAMES[(index // len(EXTRA_FIRST_NAMES) + index * 7) % len(EXTRA_LAST_NAMES)]
+    middle = chr(ord('A') + (index * 5) % 26)
+    return f"{first} {middle}. {last}"
+
+
 CHILD_NAMES = [
     "Elena R. Gonzalez", "Theo J. Okafor", "Maya S. Petrova", "Lucas D. Coleman",
     "Avery P. Nair", "Chloe E. Barrett", "Sam N. Rahman", "Isla A. Santos",
@@ -233,21 +256,32 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
 
     if category == "caregiver_child":
         child_name = CHILD_NAMES[(seq - 1) % len(CHILD_NAMES)]
-        child_dob = date(2014 + seq % 6, (seq * 3) % 12 + 1, (seq * 5) % 25 + 1)
+        child_dob: date | None = date(2014 + seq % 6, (seq * 3) % 12 + 1, (seq * 5) % 25 + 1)
         if variant == "child_15":
             child_dob = date(effective.year - 15, effective.month, 1)
+        elif variant == "child_14_boundary":
+            child_dob = date(effective.year - 14, effective.month, 1)
         elif variant == "child_turns_14":
             child_dob = date(2013, 3, 15)
+        elif variant == "child_turns_14_next_month":
+            turns_fourteen = add_months(effective, 1)
+            child_dob = date(turns_fourteen.year - 14, turns_fourteen.month, 15)
+        elif variant == "missing_child_dob":
+            child_dob = None
         issuer = "Riverton Office of Vital Records (fictional state)"
-        parent_names = f"{name}; {CO_PARENTS[(seq - 1) % len(CO_PARENTS)]}"
+        co_parent = CO_PARENTS[(seq - 1) % len(CO_PARENTS)]
+        parent_names = f"{name}; {co_parent}"
+        if variant == "parent_not_listed":
+            parent_names = f"{co_parent}; Casey Riverton"
+        parents = parent_names.split("; ")
         truth = base_truth("birth_certificate", child_name, child_dob, doc_date, True, issuer)
         truth["parent_names"] = parent_names
         lines = [
             field_line("Child full name", child_name),
-            field_line("Child date of birth", printed_date(child_dob, v)),
+            field_line("Child date of birth", printed_date(child_dob, v) if child_dob else "Not stated on submitted copy"),
             field_line("Place of birth", f"{applicant['county']} County, Riverton (fictional state)", wide=True),
-            field_line("Parent 1", name),
-            field_line("Parent 2", CO_PARENTS[(seq - 1) % len(CO_PARENTS)]),
+            field_line("Parent 1", parents[0]),
+            field_line("Parent 2", parents[1]),
             field_line("Certificate issue date", printed_date(doc_date, v + 1)),
             VisualLine("R. V. Registrar", "signature"),
         ]
@@ -268,13 +302,19 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
             name = f"{parts[-1]}, {parts[0]} {middle}"
         if variant == "conflicting_dob":
             dob = dob + timedelta(days=1)
-        if variant == "expired_physician" or variant == "expired_second":
+        if variant in {"expired_physician", "expired_second"}:
             doc_date = submitted - timedelta(days=112)
+        elif variant == "physician_90_days":
+            doc_date = submitted - timedelta(days=90)
+        elif variant == "physician_91_days":
+            doc_date = submitted - timedelta(days=91)
+        elif variant == "future_physician":
+            doc_date = submitted + timedelta(days=5)
         else:
             doc_date = submitted - timedelta(days=20)
         if variant == "unsigned_physician":
             signed = False
-        condition = list(CONDITION_TEXT)[(seq - 1) % len(CONDITION_TEXT)]
+        condition = "none" if variant == "no_qualifying_condition" else list(CONDITION_TEXT)[(seq - 1) % len(CONDITION_TEXT)]
         duration = 6 if seq % 4 == 0 else 12
         provider = PROVIDERS[(seq - 1) % len(PROVIDERS)]
         issuer = f"Riverton Community Clinic — Dr. {provider} (fictional)"
@@ -283,7 +323,7 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
         lines = [
             field_line("Patient name", name),
             field_line("Patient date of birth", printed_date(dob, v)),
-            field_line("Qualifying condition", CONDITION_TEXT[condition], wide=True),
+            field_line("Qualifying condition", CONDITION_TEXT.get(condition, "No qualifying condition certified"), wide=True),
             field_line("Provider", f"Dr. {provider}, Riverton Community Clinic (fictional)", wide=True),
             field_line("Expected duration", "12 months or longer" if duration == 12 else "6 months"),
             field_line("NPI-like provider number", f"RV-NPI-{900000 + seq:06d}"),
@@ -295,18 +335,23 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
                        truth, lines, scanned, low_quality, 0.8 + (v % 3) * 0.2)
 
     if category == "veteran_total_disability":
-        rating, tdiu = 100, False
-        if variant == "va_70":
-            rating = 70
+        rating: int | None = 100
+        tdiu = False
+        if variant in {"va_70", "va_99"}:
+            rating = 70 if variant == "va_70" else 99
         elif variant == "va_tdiu":
             rating, tdiu = 80, True
+        elif variant == "va_missing_rating":
+            rating = None
         issuer = "Veterans Benefits Office (fictional)"
         truth = base_truth("va_benefit_letter", name, dob, doc_date, True, issuer)
-        truth.update({"combined_rating_percent": rating, "individual_unemployability": tdiu})
+        truth["individual_unemployability"] = tdiu
+        if rating is not None:
+            truth["combined_rating_percent"] = rating
         lines = [
             field_line("Veteran name", name),
             field_line("Veteran date of birth", printed_date(dob, v)),
-            field_line("Combined disability rating", f"{rating}%"),
+            field_line("Combined disability rating", f"{rating}%" if rating is not None else "Not stated"),
             field_line("Individual unemployability — paid at 100% rate", "Yes" if tdiu else "No"),
             VisualLine(f"This letter verifies the combined rating and payment status shown above.", "note"),
             field_line("Letter date", printed_date(doc_date, v + 1)),
@@ -319,17 +364,23 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
     if category == "pregnancy_postpartum":
         expected_delivery: date | None = effective + timedelta(days=60)
         delivery: date | None = None
+        signed = variant != "unsigned_pregnancy"
         if variant == "pregnancy_passed":
             expected_delivery = submitted - timedelta(days=15)
         elif variant == "postpartum_11mo":
             expected_delivery = None
             delivery = add_months(effective, -11)
+        elif variant == "postpartum_12mo":
+            expected_delivery = None
+            delivery = add_months(effective, -12)
         elif variant == "postpartum_expired":
             expected_delivery = None
             delivery = add_months(effective, -14)
+        elif variant == "pregnancy_dates_missing":
+            expected_delivery = None
         provider = PROVIDERS[(seq + 1) % len(PROVIDERS)]
         issuer = f"Riverton Prenatal Care Center — Dr. {provider} (fictional)"
-        truth = base_truth("pregnancy_verification", name, dob, doc_date, True, issuer)
+        truth = base_truth("pregnancy_verification", name, dob, doc_date, signed, issuer)
         if expected_delivery is not None:
             truth["expected_delivery_date"] = iso(expected_delivery)
         if delivery is not None:
@@ -341,25 +392,32 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
             field_line("Delivered on", printed_date(delivery, v + 1) if delivery else "Not stated"),
             field_line("Provider", f"Dr. {provider}, Riverton Prenatal Care Center (fictional)", wide=True),
             field_line("Verification date", printed_date(doc_date, v + 1)),
-            VisualLine(provider, "signature"),
+            VisualLine(provider if signed else "", "signature"),
         ]
         return DocSpec("pregnancy_verification", "Pregnancy / Postpartum Verification", issuer,
                        "Fictional medical provider • Synthetic verification",
                        truth, lines, scanned, low_quality, 0.7 + (v % 4) * 0.2)
 
     if category == "tribal_member":
-        if variant == "married_name":
+        if variant in {"married_name", "reversed_name"}:
             parts = name.split()
-            name = f"{parts[0]} {parts[-2] if len(parts) > 2 else 'M.'} Whitfield"
+            if variant == "married_name":
+                name = f"{parts[0]} {parts[-2] if len(parts) > 2 else 'M.'} Whitfield"
+            else:
+                middle = parts[1] if len(parts) > 2 else "M."
+                name = f"{parts[-1]}, {parts[0]} {middle}"
         issuer = "Riverbend Band of the Northern Nation (fictional)"
-        enrollment = f"RB-RN-{202600 + seq:06d}"
+        enrollment: str | None = f"RB-RN-{202600 + seq:06d}"
+        if variant == "missing_enrollment_number":
+            enrollment = None
         truth = base_truth("tribal_enrollment", name, dob, doc_date, True, issuer)
-        truth["enrollment_number"] = enrollment
+        if enrollment is not None:
+            truth["enrollment_number"] = enrollment
         lines = [
             field_line("Member name", name),
             field_line("Member date of birth", printed_date(dob, v)),
             field_line("Tribe", issuer, wide=True),
-            field_line("Enrollment number", enrollment),
+            field_line("Enrollment number", enrollment or "Not stated"),
             field_line("Letter date", printed_date(doc_date, v + 1)),
             VisualLine("Morgan Cedar", "signature"),
         ]
@@ -368,9 +426,9 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
                        truth, lines, scanned, low_quality, 0.8 + (v % 3) * 0.2)
 
     if category == "inpatient_hardship":
-        admission = effective - timedelta(days=3)
-        discharge = effective + timedelta(days=2)
-        inpatient = True
+        admission: date | None = effective - timedelta(days=3)
+        discharge: date | None = effective + timedelta(days=2)
+        inpatient: bool | None = True
         if variant == "er_visit":
             admission = effective
             discharge = effective
@@ -381,20 +439,32 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
         elif variant == "inpatient_discharge_boundary":
             admission = effective - timedelta(days=4)
             discharge = effective
+        elif variant in {"inpatient_before_month", "inpatient_after_month"}:
+            month_shift = -1 if variant == "inpatient_before_month" else 1
+            admission = add_months(effective, month_shift) + timedelta(days=3)
+            discharge = admission + timedelta(days=2)
+        elif variant == "inpatient_status_unknown":
+            inpatient = None
+        elif variant == "inpatient_missing_dates":
+            admission = None
+            discharge = None
         issuer = f"{applicant['county']} County Regional Hospital (fictional)"
-        doc_date = discharge
+        doc_date = discharge or submitted
         truth = base_truth("hospital_discharge", name, dob, doc_date, True, issuer)
-        truth.update({
-            "admission_date": iso(admission), "discharge_date": iso(discharge),
-            "inpatient_stay": inpatient,
-        })
+        truth["inpatient_stay"] = inpatient
+        if admission is not None:
+            truth["admission_date"] = iso(admission)
+        if discharge is not None:
+            truth["discharge_date"] = iso(discharge)
+        admission_type = ("Inpatient" if inpatient else "Emergency department visit — not admitted"
+                          if inpatient is False else "Admission type not documented")
         lines = [
             field_line("Patient name", name),
             field_line("Patient date of birth", printed_date(dob, v)),
             field_line("Facility", issuer, wide=True),
-            field_line("Admission type", "Inpatient" if inpatient else "Emergency department visit — not admitted", wide=True),
-            field_line("Admission date", printed_date(admission, v)),
-            field_line("Discharge date", printed_date(discharge, v + 1)),
+            field_line("Admission type", admission_type, wide=True),
+            field_line("Admission date", printed_date(admission, v) if admission else "Not stated"),
+            field_line("Discharge date", printed_date(discharge, v + 1) if discharge else "Not stated"),
             VisualLine("Discharge summary prepared by the fictional hospital records office.", "note"),
             VisualLine("Taylor Reed", "signature"),
         ]
@@ -403,9 +473,13 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
                        truth, lines, scanned, low_quality, 0.7 + (v % 4) * 0.2)
 
     if category == "treatment_program":
-        enrolled = variant != "treatment_discharged"
+        enrolled: bool | None = variant != "treatment_discharged"
+        if variant == "treatment_status_unknown":
+            enrolled = None
         if variant == "treatment_old":
             doc_date = submitted - timedelta(days=75)
+        elif variant in {"treatment_60_days", "treatment_61_days"}:
+            doc_date = submitted - timedelta(days=60 if variant == "treatment_60_days" else 61)
         else:
             doc_date = submitted - timedelta(days=15)
         program = f"{applicant['county']} Recovery & Wellness Program (fictional)"
@@ -413,7 +487,8 @@ def evidence_doc(case: dict[str, Any], variant: str = "clean", *, scanned: bool 
         truth = base_truth("treatment_enrollment", name, dob, doc_date, True, program)
         truth.update({"program_admission_date": iso(admission), "currently_enrolled": enrolled})
         status = ("Currently enrolled and actively participating" if enrolled
-                  else f"Discharged on {printed_date(submitted - timedelta(days=20), v)}; no longer enrolled")
+                  else f"Discharged on {printed_date(submitted - timedelta(days=20), v)}; no longer enrolled"
+                  if enrolled is False else "Current enrollment status not stated")
         lines = [
             field_line("Participant name", name),
             field_line("Participant date of birth", printed_date(dob, v + 1)),
@@ -460,15 +535,22 @@ def case_shell(set_name: str, seq: int, category: str, expected: str,
                effective: str | None = None) -> dict[str, Any]:
     prefix = f"EX-27-{seq:04d}" if set_name == "production" else f"EX-27-T{seq:03d}"
     global_seq = seq if set_name == "production" else seq + 36
-    name = APPLICANT_NAMES[global_seq - 1]
+    # Training already uses applicant identities 37–48, so new production cases start at 49.
+    identity_seq = global_seq + (12 if set_name == "production" and seq >= 37 else 0)
+    name = applicant_name(identity_seq)
     applicant_id = f"A-{seq:04d}" if set_name == "production" else f"A-T{seq:03d}"
     dob = default_dob(global_seq)
-    medicaid = f"RV-{3000 + global_seq * 137:04d}-{1000 + (global_seq * 229) % 9000:04d}"
+    medicaid = f"RV-{3000 + identity_seq * 137:04d}-{1000 + (identity_seq * 229) % 9000:04d}"
+    effective_month = effective or ("2027-01" if seq % 2 else "2027-02")
     if set_name == "production" and seq == 1:
         dob = date(1979, 3, 14)
         medicaid = "RV-4471-2290"
     if scenario == "age_66":
         dob = date(1960, 11, 15)
+    boundary_ages = {"age_18": 18, "age_19_boundary": 19, "age_64_boundary": 64, "age_65_boundary": 65}
+    if scenario in boundary_ages:
+        effective_date = d(effective_month + "-01")
+        dob = date(effective_date.year - boundary_ages[scenario], effective_date.month, 1)
     submitted = date(2026, 11, 10) + timedelta(days=(seq * 7 + (3 if set_name == "production" else 14)) % 31)
     return {
         "caseId": prefix,
@@ -481,7 +563,7 @@ def case_shell(set_name: str, seq: int, category: str, expected: str,
             "county": "Cedar" if set_name == "production" and seq == 1 else COUNTIES[(global_seq * 3) % 8],
         },
         "requestedCategory": category,
-        "effectiveMonth": effective or ("2027-01" if seq % 2 else "2027-02"),
+        "effectiveMonth": effective_month,
         "submittedDate": iso(submitted),
         "documents": [],
         "groundTruth": {},
@@ -489,6 +571,110 @@ def case_shell(set_name: str, seq: int, category: str, expected: str,
         "_scenario": scenario,
         "_sequence": global_seq,
     }
+
+
+# Scenarios added after the original 36 production cases. Each tuple is
+# (scenario, expected outcome, planted issue, teaching note). Cycling these by
+# category gives every category a realistic spread of clean, adverse and edge cases.
+EXTRA_PRODUCTION_SCENARIOS: dict[str, list[tuple[str, str, str, str]]] = {
+    "caregiver_child": [
+        ("clean", "approve", "clean_case", "Birth certificate names the applicant and the child is 13 or under."),
+        ("child_turns_14_next_month", "approve", "child_turns_14_during_exemption", "The child turns 14 in the month after the effective month, so the exemption ends early."),
+        ("child_14_boundary", "deny", "child_exactly_14_on_effective_date", "The child is exactly 14 on the effective month's first day and is over the age limit."),
+        ("child_15", "deny", "child_over_age_13", "The child is 15 on the effective month's first day."),
+        ("missing_child_dob", "request_info", "child_dob_missing", "The submitted birth record does not state the child's date of birth."),
+        ("parent_not_listed", "manual_review", "applicant_not_listed_as_parent", "The applicant is not named as a parent; a caretaker relationship needs manual verification."),
+        ("unsigned_form", "request_info", "unsigned_request_form", "Valid age and parent evidence is present, but the request form is unsigned."),
+        ("missing_evidence", "request_info", "missing_birth_certificate", "The packet has no birth certificate or equivalent child evidence."),
+        ("missing_form", "request_info", "missing_request_form", "The packet contains child evidence but no exemption request form."),
+        ("form_category_mismatch", "manual_review", "form_category_disagrees", "The category checked on the form disagrees with the category on the case."),
+        ("age_65_boundary", "approve", "applicant_exactly_65", "The applicant is exactly 65 on the effective date and is not an applicable individual."),
+        ("distractor", "approve", "extra_pay_stub_distractor", "A pay stub is included but does not displace the qualifying birth certificate."),
+    ],
+    "medically_frail": [
+        ("clean", "approve", "clean_case", "A current signed certification establishes a qualifying condition."),
+        ("physician_90_days", "approve", "certification_exactly_90_days_old", "The certification is exactly 90 days old at submission, within the allowed lookback."),
+        ("expired_physician", "request_info", "expired_physician_cert", "The certification is more than 90 days before submission; request a current one."),
+        ("physician_91_days", "request_info", "certification_91_days_old", "The certification is 91 days old, one day beyond the allowed lookback."),
+        ("unsigned_physician", "request_info", "unsigned_physician_cert", "The physician certification lacks a signature."),
+        ("name_mismatch", "manual_review", "evidence_name_mismatch", "The evidence uses a different first name; identity needs manual review."),
+        ("conflicting_dob", "manual_review", "dob_conflicts_with_applicant_record", "The form and evidence agree, but their DOB differs from the applicant record."),
+        ("reversed_name", "approve", "evidence_name_reversed_order", "The evidence uses Last, First order and still matches the applicant."),
+        ("no_qualifying_condition", "deny", "no_qualifying_condition_certified", "The physician explicitly certifies no qualifying condition category."),
+        ("form_category_mismatch", "manual_review", "form_category_disagrees", "The category checked on the form disagrees with the category on the case."),
+        ("missing_evidence", "request_info", "missing_physician_certification", "The packet has no physician certification."),
+        ("future_physician", "request_info", "certification_dated_after_submission", "The certification date is after the request submission date."),
+        ("age_19_boundary", "approve", "applicant_exactly_19", "The applicant is exactly 19 and applicable; valid medical evidence supports approval."),
+        ("two_evidence", "approve", "current_certification_precedes_expired_copy", "The packet has a current certification followed by an expired copy; the first valid document controls."),
+    ],
+    "veteran_total_disability": [
+        ("clean", "approve", "clean_case", "The benefits letter verifies a 100% combined disability rating."),
+        ("va_tdiu", "approve", "va_80_with_tdiu", "An 80% rating qualifies because the letter confirms payment at the 100% rate for TDIU."),
+        ("va_70", "deny", "va_rating_below_total", "A 70% rating without TDIU is not a total disability rating."),
+        ("va_99", "deny", "va_99_without_tdiu", "Even a 99% combined rating is not total without individual unemployability."),
+        ("va_missing_rating", "request_info", "va_rating_missing", "The benefits letter does not state a combined disability rating."),
+        ("unsigned_form", "request_info", "unsigned_request_form", "The disability evidence qualifies, but the applicant request form is unsigned."),
+        ("missing_evidence", "request_info", "missing_va_benefit_letter", "The packet has no veterans benefits rating letter."),
+        ("form_category_mismatch", "manual_review", "form_category_disagrees", "The category checked on the form disagrees with the category on the case."),
+        ("age_65_boundary", "approve", "applicant_exactly_65", "The applicant is exactly 65 on the effective date and is not an applicable individual."),
+        ("distractor", "approve", "extra_pay_stub_distractor", "An unrelated earnings statement accompanies a qualifying total-disability letter."),
+        ("missing_form", "request_info", "missing_request_form", "The packet contains disability evidence but no exemption request form."),
+    ],
+    "pregnancy_postpartum": [
+        ("clean", "approve", "clean_case", "A signed verification provides a future expected delivery date."),
+        ("postpartum_11mo", "approve", "postpartum_eleven_months", "Delivery was 11 calendar months before the effective month, within the postpartum period."),
+        ("postpartum_12mo", "approve", "postpartum_twelve_month_boundary", "Delivery was exactly 12 months before the effective month; coverage lasts through that month."),
+        ("postpartum_expired", "deny", "postpartum_period_ended", "The modeled 12-month postpartum period ended before the effective month."),
+        ("pregnancy_passed", "request_info", "passed_due_date_without_delivery", "The due date passed before submission and no actual delivery date is supplied."),
+        ("pregnancy_dates_missing", "request_info", "pregnancy_dates_missing", "The verification supplies neither an expected delivery date nor an actual delivery date."),
+        ("unsigned_pregnancy", "request_info", "unsigned_pregnancy_verification", "The pregnancy verification lacks the provider's signature."),
+        ("unsigned_form", "request_info", "unsigned_request_form", "The pregnancy evidence qualifies, but the applicant request form is unsigned."),
+        ("missing_evidence", "request_info", "missing_pregnancy_verification", "The packet has no pregnancy or postpartum verification."),
+        ("form_category_mismatch", "manual_review", "form_category_disagrees", "The category checked on the form disagrees with the category on the case."),
+        ("age_18", "approve", "applicant_exactly_18", "The applicant is 18 on the effective date and is not an applicable individual."),
+        ("missing_form", "request_info", "missing_request_form", "The packet contains pregnancy evidence but no exemption request form."),
+    ],
+    "tribal_member": [
+        ("clean", "approve", "clean_case", "The enrollment verification identifies the applicant and provides an enrollment number."),
+        ("reversed_name", "approve", "evidence_name_reversed_order", "The enrollment evidence uses Last, First order and still matches the applicant."),
+        ("missing_enrollment_number", "request_info", "tribal_enrollment_number_missing", "The tribal verification does not provide an enrollment number."),
+        ("married_name", "manual_review", "married_name_mismatch", "The evidence shows a different surname; identity needs manual verification."),
+        ("missing_evidence", "request_info", "missing_tribal_enrollment_evidence", "The packet has no tribal enrollment verification."),
+        ("unsigned_form", "request_info", "unsigned_request_form", "The enrollment evidence qualifies, but the applicant request form is unsigned."),
+        ("form_category_mismatch", "manual_review", "form_category_disagrees", "The category checked on the form disagrees with the category on the case."),
+        ("age_65_boundary", "approve", "applicant_exactly_65", "The applicant is exactly 65 on the effective date and is not an applicable individual."),
+        ("distractor", "approve", "extra_pay_stub_distractor", "An unrelated pay stub accompanies valid tribal enrollment evidence."),
+        ("missing_form", "request_info", "missing_request_form", "The packet contains enrollment evidence but no exemption request form."),
+    ],
+    "inpatient_hardship": [
+        ("clean", "approve", "clean_case", "The discharge summary documents an inpatient stay overlapping the effective month."),
+        ("inpatient_spanning", "approve", "inpatient_stay_spans_month_boundary", "An inpatient stay spans the boundary into the effective month."),
+        ("inpatient_discharge_boundary", "approve", "inpatient_discharge_on_effective_first_day", "Discharge on the effective month's first day overlaps that month by one day."),
+        ("er_visit", "deny", "emergency_visit_not_admitted", "The emergency visit did not result in an inpatient admission."),
+        ("inpatient_before_month", "deny", "inpatient_stay_before_effective_month", "The inpatient stay ended before the effective month began."),
+        ("inpatient_after_month", "deny", "inpatient_stay_after_effective_month", "The inpatient stay begins after the effective month ends."),
+        ("inpatient_status_unknown", "manual_review", "inpatient_status_not_documented", "The hospital document does not establish whether the stay was inpatient."),
+        ("inpatient_missing_dates", "request_info", "inpatient_dates_missing", "The discharge document omits both admission and discharge dates."),
+        ("missing_evidence", "request_info", "missing_hospital_discharge_summary", "The packet has no hospital discharge summary."),
+        ("unsigned_form", "request_info", "unsigned_request_form", "The hospital evidence qualifies, but the applicant request form is unsigned."),
+        ("form_category_mismatch", "manual_review", "form_category_disagrees", "The category checked on the form disagrees with the category on the case."),
+        ("age_64_boundary", "approve", "applicant_exactly_64", "The applicant is exactly 64 and applicable; a qualifying inpatient stay supports approval."),
+    ],
+    "treatment_program": [
+        ("clean", "approve", "clean_case", "A current treatment letter confirms active enrollment."),
+        ("treatment_60_days", "approve", "treatment_letter_exactly_60_days_old", "The treatment letter is exactly 60 days old at submission, within the allowed lookback."),
+        ("treatment_old", "request_info", "treatment_letter_expired", "The treatment letter is 75 days old, exceeding the 60-day limit."),
+        ("treatment_61_days", "request_info", "treatment_letter_61_days_old", "The treatment letter is 61 days old, one day beyond the allowed lookback."),
+        ("treatment_discharged", "deny", "treatment_program_discharged", "A current letter explicitly says the participant is no longer enrolled."),
+        ("treatment_status_unknown", "request_info", "treatment_enrollment_status_missing", "The program letter does not state whether the applicant is currently enrolled."),
+        ("missing_evidence", "request_info", "missing_treatment_enrollment_letter", "The packet has no treatment program enrollment letter."),
+        ("unsigned_form", "request_info", "unsigned_request_form", "The treatment evidence qualifies, but the applicant request form is unsigned."),
+        ("form_category_mismatch", "manual_review", "form_category_disagrees", "The category checked on the form disagrees with the category on the case."),
+        ("age_19_boundary", "approve", "applicant_exactly_19", "The applicant is exactly 19 and applicable; current treatment enrollment supports approval."),
+        ("distractor", "approve", "extra_pay_stub_distractor", "An unrelated pay stub accompanies a valid treatment enrollment letter."),
+        ("missing_form", "request_info", "missing_request_form", "The packet contains treatment evidence but no exemption request form."),
+    ],
+}
 
 
 def production_specs() -> list[dict[str, Any]]:
@@ -529,6 +715,13 @@ def production_specs() -> list[dict[str, Any]]:
         category, outcome, planted, scenario, note, *effective = item
         cases.append(case_shell("production", seq, category, outcome, planted, note, scenario,
                                 effective[0] if effective else None))
+
+    for seq in range(37, 151):
+        offset = seq - 37
+        category = CATEGORIES[offset % len(CATEGORIES)]
+        scenarios = EXTRA_PRODUCTION_SCENARIOS[category]
+        scenario, outcome, planted, note = scenarios[(offset // len(CATEGORIES)) % len(scenarios)]
+        cases.append(case_shell("production", seq, category, outcome, planted, note, scenario))
     return cases
 
 
@@ -561,9 +754,11 @@ def attach_documents(case: dict[str, Any]) -> None:
     form_dob = d(case["applicant"]["dob"])
     if scenario == "conflicting_dob":
         form_dob = form_dob + timedelta(days=1)
-    checked = "tribal_member" if scenario == "form_category_mismatch" else None
-    docs.append(request_form(case, signed=scenario != "unsigned_form", checked=checked,
-                             person_name=form_name, person_dob=form_dob))
+    checked = (("tribal_member" if case["requestedCategory"] != "tribal_member" else "caregiver_child")
+               if scenario == "form_category_mismatch" else None)
+    if scenario != "missing_form":
+        docs.append(request_form(case, signed=scenario != "unsigned_form", checked=checked,
+                                 person_name=form_name, person_dob=form_dob))
     evidence_variant = scenario
     if scenario in {"unsigned_form", "form_category_mismatch", "distractor", "low_quality_scan"}:
         evidence_variant = "clean"
@@ -842,6 +1037,44 @@ def generate_history() -> list[dict[str, Any]]:
     return rows
 
 
+def write_answer_key(cases: list[dict[str, Any]]) -> None:
+    labels = {
+        "caregiver_child": "Caregiver of child ≤13",
+        "medically_frail": "Medically frail",
+        "veteran_total_disability": "Veteran, total disability",
+        "pregnancy_postpartum": "Pregnant/postpartum",
+        "tribal_member": "AI/AN tribal member",
+        "inpatient_hardship": "Inpatient hardship",
+        "treatment_program": "Treatment program",
+    }
+    lines = [
+        "# Instructor answer key",
+        "",
+        "Expected rules-engine outcome per case, assuming a correct extraction. Generated from "
+        "`server/seed/cases.json` (`tools/generate_packets.py`). **Do not share with students.**",
+        "",
+    ]
+    for set_name, title in (("production", "Production cases"), ("training", "Training cases")):
+        lines.extend([
+            f"## {title}",
+            "",
+            "| Case | Applicant | Category | Docs | Expected | Planted issue / note |",
+            "|---|---|---|---|---|---|",
+        ])
+        for case in (candidate for candidate in cases if candidate["set"] == set_name):
+            expected = case["expected"]
+            issue = expected.get("plantedIssue")
+            note = f"{issue} — {expected['teachingNote']}" if issue else expected["teachingNote"]
+            lines.append(
+                f"| {case['caseId']} | {case['applicant']['fullName']} | {labels[case['requestedCategory']]} "
+                f"| {len(case['documents'])} | **{expected['outcome']}** | {note} |"
+            )
+        lines.append("")
+    (ROOT / "lab-materials" / "instructor-answer-key.md").write_text(
+        "\n".join(lines), encoding="utf-8"
+    )
+
+
 def main() -> None:
     if PACKETS.exists():
         shutil.rmtree(PACKETS)
@@ -855,6 +1088,7 @@ def main() -> None:
     (SEED / "cases.json").write_text(json.dumps(cases, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     history = generate_history()
     (SEED / "history.json").write_text(json.dumps(history, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_answer_key(cases)
     scans = sum(doc["fileName"].endswith(".png") for case in cases for doc in case["documents"])
     size = sum(path.stat().st_size for path in PACKETS.rglob("*") if path.is_file())
     print(f"Generated {len(cases)} cases ({sum(len(c['documents']) for c in cases)} documents; {scans} scanned PNGs).")

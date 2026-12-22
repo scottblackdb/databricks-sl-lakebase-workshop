@@ -24,9 +24,9 @@ What it does (idempotent — safe to re-run):
 | Step | Result |
 |---|---|
 | Lakebase project | `exemptions` (Postgres 19); group `users` gets **CAN_MANAGE** (students create branches and roles) |
-| Volume + packets | `main.default.exemption_packets/packets/…` (97 synthetic documents); students get READ/WRITE/MANAGE on the volume |
+| Volume + packets | `main.default.exemption_packets/packets/…` (317 synthetic documents); students get READ/WRITE/MANAGE on the volume |
 | Warehouse | students get **CAN_MANAGE** (required to attach it to their app) |
-| Instructor app | `hr1-caseworker` deployed by bundle; its service principal gets `databricks_superuser`; first start creates the `caseworker` schema with `REPLICA IDENTITY FULL` and seeds 36 cases + 240 historical decisions |
+| Instructor app | `hr1-caseworker` deployed by bundle; its service principal gets `databricks_superuser`; first start creates the `caseworker` schema with `REPLICA IDENTITY FULL` and seeds 150 production cases + 240 historical decisions |
 | Lakehouse Sync | `caseworker` → `main.default.lb_*_history` (streaming) |
 | Views | `main.default.exemption_*` from [`lab-2/current_state_views.sql`](lab-2/current_state_views.sql); students get SELECT |
 | Live catalog | Lakebase registered in UC as `exemptions_live` |
@@ -61,10 +61,16 @@ Follow [`lab-3/lab-3-instructor-genie-setup.md`](lab-3/lab-3-instructor-genie-se
 python3 workshop_setup/setup_workshop.py reset --profile <PROFILE> --warehouse-id <ID>
 ```
 
-Clears analyses, live decisions, audit entries, training cases and page images; reopens all 36
+Clears analyses, live decisions, audit entries, training cases and page images; reopens all 150
 production cases; deletes student branches. Historical decisions stay.
 
-Changed the synthetic data (`tools/generate_packets.py`)? Run `… setup_workshop.py reseed …` instead:
+For **additive** seed changes on an existing workshop, rerun `setup_workshop.py setup …` to upload
+the packets and redeploy the instructor app. Startup bootstrap inserts only missing production/history
+seed IDs; existing cases, decisions and document analyses are left untouched. Students should redeploy
+the latest Git source to receive the UI changes (their app restart performs the same additive seed
+reconciliation). The new packets must be uploaded before anyone analyzes the new cases.
+
+Changed the synthetic data and want a clean slate instead? Run `… setup_workshop.py reseed …`:
 it re-uploads `packets/`, deletes **all** case data including history, and restarts the instructor
 app so its startup bootstrap reloads `server/seed/`. Then:
 
@@ -88,6 +94,7 @@ the volume, and the Lakebase project. Delete dashboards and the Genie space manu
 - **Moving an app's `postgres` resource off a branch removes the app's Postgres role on that branch**
   and reassigns anything it owned to the project owner. Never repoint the *instructor* app. Students
   who move back to production in Lab 4 must re-grant `databricks_superuser` (the guide says so).
+- **Lab 5 runs on shared production.** Check the Query performance tab shows data (create `pg_stat_statements` only if it is empty), and keep the compute warm (stats reset on suspend; optionally raise the suspend timeout from 5 min to ~60 min for Lab 5 and set it back after). Lab 5 is read-only; no schema or index changes.
 - Student apps never own the `caseworker` tables — the app only runs DDL when tables are missing.
 - First deploy of each student app takes **5–7 minutes** (`npm install` + build). Nine concurrent
   deploys are fine; start Lab 1 Part A promptly.

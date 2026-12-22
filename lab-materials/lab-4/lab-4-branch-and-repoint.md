@@ -1,20 +1,21 @@
 # Lab 4 — Your Own Lakebase Branch: Practice Without Touching Production
 
-**Time:** ~25 minutes
+**Time:** ~30 minutes
 
 ## Story
 
 New caseworkers need practice on tricky cases — but every decision in **production** is real (and
 streams into the supervisor dashboards). A **Lakebase branch** is an instant, copy-on-write clone of
 the database: it starts with everything in production, shares storage until you change something,
-and has its own compute that scales to zero. You'll point your app at your own branch, load
-harder **training cases**, and work them in isolation.
+and has its own compute that scales to zero. You'll point **Caseworker Workbench** at your own
+branch, load harder **training cases**, and work them in isolation.
 
 ## Goals
 
 - Create a Lakebase branch in the UI
 - Repoint a Databricks App at a different database without changing code
 - Prove isolation between branch and production
+- Repoint your app back to production and confirm it still works
 
 ---
 
@@ -24,7 +25,7 @@ harder **training cases**, and work them in isolation.
 2. Name: `<your-first-name>-training` (e.g. `maria-training`). Parent: **production**.
    Expiration: **1 day**. Create.
 3. Open the branch: it already has a **compute** and the database **databricks_postgres** — with all
-   36 production cases and your Lab 1 decisions, copied instantly. Your app's role from Lab 1 was
+   150 production cases and your Lab 1 decisions, copied instantly. Your app's role from Lab 1 was
    copied too.
 
 > ✅ **Checkpoint:** your branch shows **Ready**.
@@ -59,13 +60,31 @@ harder **training cases**, and work them in isolation.
 10. **Prove isolation:** ask a neighbor to open *their* app — your training cases and decisions
     aren't there. The supervisor dashboard (production) doesn't show them either.
 
-## Part D — Clean up (≈2 min)
+## Part D — Move your app back to production (≈5 min)
 
-11. Your branch expires automatically in a day. To delete now: **Lakebase → Exemptions → Branches →**
-    your branch **→ Delete**.
-12. If you want your app back on production, edit the **postgres** resource back to **production**
-    and redeploy — then **re-grant** your app's service principal the `databricks_superuser` role on
-    production (Lab 1, Part B). Moving an app off a branch removes its role on that branch.
+Lab 5 uses the **shared production** branch, so point your app back at it now.
+
+11. **Compute → Apps →** your app → **Edit**. Edit the **postgres** resource: project **Exemptions**,
+    Branch **production**, database **databricks_postgres**. Save.
+12. **Re-grant the role.** Moving an app off a branch removes its Postgres role on the branch it left, and
+    your app left **production** in Part B. Open **Lakebase → Exemptions → production → Roles & Databases →
+    Add role**, choose your app's service principal (Authorization tab → copy its name), give it
+    **databricks_superuser**, and Save. (If it is already listed, skip this.)
+13. Click **Deploy** (same Git source) and wait for **Running**.
+14. Open the app. Verify:
+    - The header reads **Lakebase: production**.
+    - The **Training** tab is empty (count 0). Your training cases and decisions lived only on your branch.
+    - The **Decided** tab shows the cases you decided in Lab 1. Those were made *before* you branched,
+      so they exist in production, and your branch's copy of them is now a separate, divergent copy.
+
+    Why? A branch is copy-on-write from the moment you create it: changes in either direction after
+    that point are invisible to the other. Nothing you did in Part C was written to production.
+
+> ✅ **Checkpoint:** header shows **Lakebase: production**, no training cases, Lab 1 decisions visible.
+
+15. **Your branch:** you can leave it. It expires on its own, and its compute scales to zero (suspends)
+    when idle, so it costs almost nothing. To delete it now: **Lakebase → Exemptions → Branches → your
+    branch → Delete**. Delete it only after the app is back on production.
 
 ## Discussion
 
@@ -78,5 +97,16 @@ harder **training cases**, and work them in isolation.
 | Symptom | Fix |
 |---|---|
 | Header still says **Lakebase: production** | Make sure you saved the resource change *and* redeployed |
+| Red database banner after moving back to **production** | The role was dropped when you left production. Re-add your app's service principal with **databricks_superuser** under **production → Roles & Databases**, then **Deploy** again (the app retries the database automatically; the startup only creates tables if they are missing, so no schema change is attempted) |
 | Red database banner on the branch | Your branch was created before your Lab 1 grant — add the app's service principal with `databricks_superuser` under your **branch → Roles & Databases** |
 | **Load training cases into production?** dialog | You're still on production — click **Cancel** and finish Part B |
+| Header still says **Lakebase: maria-training** after moving back | Save the resource change *and* click **Deploy** |
+| Moved back but Lab 1 decisions are missing | You are on a different branch; check the resource says **production** |
+
+## Recap
+
+- You created a copy-on-write Lakebase branch and loaded harder training cases.
+- You repointed the app without changing code and proved that branch work stayed isolated.
+- You moved back to production and confirmed your Lab 1 decisions were still there.
+
+**Next:** Lab 5 — Monitor and Diagnose the Shared Production Database.
