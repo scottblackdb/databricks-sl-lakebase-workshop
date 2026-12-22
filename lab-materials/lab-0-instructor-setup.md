@@ -19,13 +19,16 @@ Allow **~30 minutes** the first time (mostly waiting on deploys). Do it the day 
 python3 workshop_setup/setup_workshop.py setup --profile <PROFILE> --warehouse-id <SERVERLESS_WAREHOUSE_ID>
 ```
 
+`--warehouse-id` is optional. Without it, setup uses the smallest existing serverless warehouse and
+prints its id.
+
 What it does (idempotent — safe to re-run):
 
 | Step | Result |
 |---|---|
 | Lakebase project | `exemptions` (Postgres 19); group `users` gets **CAN_MANAGE** (students create branches and roles) |
 | Volume + packets | `main.default.exemption_packets/packets/…` (317 synthetic documents); students get READ/WRITE/MANAGE on the volume |
-| Warehouse | students get **CAN_MANAGE** (required to attach it to their app) |
+| Warehouse | group `users` gets **CAN_MANAGE** (required to attach it to their app) |
 | Instructor app | `hr1-caseworker` deployed by bundle; its service principal gets `databricks_superuser`; first start creates the `caseworker` schema with `REPLICA IDENTITY FULL` and seeds 150 production cases + 240 historical decisions |
 | Lakehouse Sync | `caseworker` → `main.default.lb_*_history` (streaming) |
 | Views | `main.default.exemption_*` from [`lab-2/current_state_views.sql`](lab-2/current_state_views.sql); students get SELECT |
@@ -58,7 +61,7 @@ Follow [`lab-3/lab-3-instructor-genie-setup.md`](lab-3/lab-3-instructor-genie-se
 ## 4. Before each delivery
 
 ```bash
-python3 workshop_setup/setup_workshop.py reset --profile <PROFILE> --warehouse-id <ID>
+python3 workshop_setup/setup_workshop.py reset --profile <PROFILE>
 ```
 
 Clears analyses, live decisions, audit entries, training cases and page images; reopens all 150
@@ -83,7 +86,7 @@ app so its startup bootstrap reloads `server/seed/`. Then:
 
 ```bash
 python3 workshop_setup/setup_workshop.py status   --profile <PROFILE>
-python3 workshop_setup/setup_workshop.py teardown --profile <PROFILE> --warehouse-id <ID>
+python3 workshop_setup/setup_workshop.py teardown --profile <PROFILE> [--warehouse-id <ID>]
 ```
 
 Teardown deletes all `hr1-*` apps, the sync config, the live catalog, views and history tables,

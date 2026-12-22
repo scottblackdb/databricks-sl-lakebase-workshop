@@ -1,0 +1,7 @@
+# Python requirements for workshop_setup/setup_workshop.py (Python 3.10+).
+#   pip install -r requirements.txt
+#
+# The script uses only the Python standard library, so there are no packages to install.
+# It does need these non-Python tools on PATH:
+#   - Databricks CLI >= v0.294, with an authenticated profile
+#   - Node.js >= 22.23 and npm (to build and deploy the instructor app)

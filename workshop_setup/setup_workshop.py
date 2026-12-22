@@ -4,11 +4,14 @@
 Drives the Databricks CLI (>= v0.294), so the only prerequisites are the CLI, an authenticated
 profile, Python 3.10+, and Node.js 22.23+ with npm (to deploy the instructor app).
 
-  python3 workshop_setup/setup_workshop.py setup    --profile DEFAULT --warehouse-id <id>
+  python3 workshop_setup/setup_workshop.py setup    --profile DEFAULT [--warehouse-id <id>]  # default: smallest serverless warehouse
   python3 workshop_setup/setup_workshop.py status   --profile DEFAULT
   python3 workshop_setup/setup_workshop.py reset    --profile DEFAULT   # before each delivery
   python3 workshop_setup/setup_workshop.py reseed   --profile DEFAULT   # after regenerating seed data
   python3 workshop_setup/setup_workshop.py teardown --profile DEFAULT   # after the workshop
+
+Commands that run SQL (setup, teardown) use --warehouse-id, or else the smallest existing serverless
+warehouse. setup grants the students group (default: all workspace users) CAN_MANAGE on it.
 
 Every step is idempotent: re-running `setup` skips anything that already exists.
 """
@@ -90,9 +93,34 @@ def exists(cfg: Cfg, *args: str) -> bool:
     return p.returncode == 0
 
 
+SIZE_RANK = {s: i for i, s in enumerate(
+    ['2X-Small', 'X-Small', 'Small', 'Medium', 'Large', 'X-Large', '2X-Large', '3X-Large', '4X-Large'])}
+
+
+def warehouse_rank(w: dict) -> tuple:
+    """Smallest size first; among equal sizes prefer a running warehouse, then sort by name."""
+    return SIZE_RANK.get(w.get('cluster_size'), len(SIZE_RANK)), w.get('state') != 'RUNNING', w.get('name', '')
+
+
+def resolve_warehouse(cfg: Cfg) -> str | None:
+    """Return --warehouse-id if given, else the smallest existing serverless SQL warehouse (None if there is none)."""
+    if cfg.warehouse_id:
+        return cfg.warehouse_id
+    whs = cli(cfg, 'warehouses', 'list') or []
+    whs = whs if isinstance(whs, list) else whs.get('warehouses', [])
+    serverless = [w for w in whs if w.get('enable_serverless_compute')]
+    if not serverless:
+        return None
+    w = min(serverless, key=warehouse_rank)
+    cfg.warehouse_id = w['id']
+    log(f"No --warehouse-id given; using serverless warehouse {w.get('name')} ({w['id']}, {w.get('cluster_size')}). "
+        f"Pass --warehouse-id {w['id']} to pin it.")
+    return cfg.warehouse_id
+
+
 def run_sql(cfg: Cfg, sql: str, fetch: bool = False):
-    if not cfg.warehouse_id:
-        raise SystemExit('--warehouse-id is required for this step')
+    if not resolve_warehouse(cfg):
+        raise SystemExit('No serverless SQL warehouse found; create one or pass --warehouse-id')
     body = {'warehouse_id': cfg.warehouse_id, 'statement': sql, 'wait_timeout': '50s',
             'on_wait_timeout': 'CONTINUE', 'format': 'JSON_ARRAY', 'disposition': 'INLINE'}
     d = cli(cfg, 'api', 'post', '/api/2.0/sql/statements', '--json', json.dumps(body), json_out=False)
@@ -168,6 +196,7 @@ def ensure_warehouse_access(cfg: Cfg):
     if not cfg.grants:
         log('Skipping student grants (--skip-student-grants)')
         return
+    # Adding a warehouse as an app resource requires CAN_MANAGE on it (Databricks Apps resource prerequisites).
     log(f'Granting {cfg.students_group} CAN_MANAGE on warehouse {cfg.warehouse_id} (needed to attach it to an app)')
     cli(cfg, 'permissions', 'update', 'warehouses', cfg.warehouse_id, '--json',
         json.dumps({'access_control_list': [{'group_name': cfg.students_group, 'permission_level': 'CAN_MANAGE'}]}))
@@ -262,8 +291,8 @@ def ensure_dashboard(cfg: Cfg):
 
 
 def setup(cfg: Cfg):
-    if not cfg.warehouse_id:
-        raise SystemExit('setup needs --warehouse-id (a serverless SQL warehouse)')
+    if not resolve_warehouse(cfg):
+        raise SystemExit('No serverless SQL warehouse found; create one or pass --warehouse-id')
     ensure_project(cfg)
     ensure_volume_and_packets(cfg)
     ensure_warehouse_access(cfg)
@@ -343,7 +372,7 @@ def reseed(cfg: Cfg):
 
 
 def teardown(cfg: Cfg):
-    if input(f'Delete ALL workshop resources (project {cfg.project}, apps hr1-*, volume, views, catalog)? type "yes": ') != 'yes':
+    if input(f'Delete ALL workshop resources (project {cfg.project}, apps hr1-*, volume, views, catalog; the SQL warehouse is kept)? type "yes": ') != 'yes':
         return
     for a in cli(cfg, 'apps', 'list', check=False) or []:
         if a.get('name', '').startswith('hr1-'):
@@ -351,7 +380,14 @@ def teardown(cfg: Cfg):
             cli(cfg, 'apps', 'delete', a['name'], check=False)
     cli(cfg, 'postgres', 'delete-cdf-config', f'{cfg.database}/cdf-configs/{cfg.cdf_id}', check=False)
     cli(cfg, 'postgres', 'delete-catalog', f'catalogs/{cfg.live_catalog}', check=False)
-    if cfg.warehouse_id:
+    try:
+        wh = resolve_warehouse(cfg)
+    except RuntimeError as e:
+        wh = None
+        log(f'Could not list warehouses: {e}')
+    if not wh:
+        log('Skipping view/table cleanup (no serverless SQL warehouse)')
+    else:
         for v in ['exemption_requests', 'exemption_document_analyses', 'exemption_decisions', 'exemption_applicants', 'exemption_cases']:
             run_sql(cfg, f'DROP VIEW IF EXISTS {cfg.catalog}.{cfg.schema}.{v}')
         for t in SCHEMA_TABLES:
@@ -359,14 +395,15 @@ def teardown(cfg: Cfg):
     cli(cfg, 'volumes', 'delete', cfg.volume_full, check=False)
     log(f'Deleting Lakebase project {cfg.project}')
     cli(cfg, 'postgres', 'delete-project', f'projects/{cfg.project}', check=False)
-    log('Teardown complete (dashboards and the Genie space are left for you to delete).')
+    # The SQL warehouse is shared infrastructure: teardown only uses it to drop views/tables, never deletes it.
+    log('Teardown complete. The SQL warehouse is kept; dashboards and the Genie space are left for you to delete.')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('command', choices=['setup', 'status', 'reset', 'reseed', 'teardown'])
     p.add_argument('--profile', required=True)
-    p.add_argument('--warehouse-id')
+    p.add_argument('--warehouse-id', help='SQL warehouse to use (default: smallest existing serverless warehouse)')
     p.add_argument('--project', default='exemptions')
     p.add_argument('--catalog', default='main')
     p.add_argument('--schema', default='default')
